@@ -1,5 +1,5 @@
 {
-	"num_defenders": 2000,
+	"num_defenders": 10,
 	"def_speed": 2.0,
 	"num_attackers": 10,
 	"atk_speed": 2.0,
@@ -12,5 +12,6 @@
 	"arena_width": 100,
 	"flag_position": [50,50],
 	"flag_radius": 3,
-	"seed": 0
+	"seed": 0,
+	"K": 3
 }

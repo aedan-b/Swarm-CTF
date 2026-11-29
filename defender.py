@@ -34,23 +34,35 @@ class Defender(Agent):
 		return str(self)
 
 		
-	def broadcast_message(self, message_grid):
+	def broadcast_messages(self, message_grid):
+		
 		# check if enemy locations are known
-		if not self.enemy_positions:
-			return
+		if self.enemy_positions:
+			
+			# assemble broadcast
+			self.messages.append(
+				{
+					"agent_ids" : [],
+					"position" : self.pos,
+					"action" : self.declared,
+					"enemy_positions" : self.enemy_positions
+				}
+			)
 
-		# assemble broadcast
-		self.broadcast = {
-			"agent_id" : self.id,
-			"position" : self.pos,
-			"action" : self.declared,
-			"enemy_positions" : self.enemy_positions
-		}
+		# for all received messages, forward them
+		for message in self.messages:
+			
+			# if this agent has already sent this message or if the message has been sent K times skip it
+			if self.id in message["agent_ids"] or len(message["agent_ids"]) >= data["K"]:
+				continue
 
-		#place message in arena within radius
-		broadcast_points = self.__get_circle()
-		for point in broadcast_points:
-			message_grid.grid[point[0]][point[1]].append(self.broadcast)
+			message["agent_ids"].append(self.id)
+			message["position"] = self.pos
+
+			#place message in arena within radius
+			broadcast_points = self.__get_circle()
+			for point in broadcast_points:
+				message_grid.grid[point[0]][point[1]].append(message)
 
 
 	def read_messages(self, message_grid):
@@ -58,14 +70,16 @@ class Defender(Agent):
 		
 		read_ids = []
 		messages = []
+		
 		for cell in cells:
 			messages = message_grid.grid[cell[0]][cell[1]]
+			
 			for message in messages:
 				
-				if message["agent_id"] in read_ids or message["agent_id"] == self.id:
+				if message["agent_ids"] in read_ids or self.id in message["agent_ids"]:
 					continue
 				# print(f"agent {message['agent_id']}")
-				read_ids.append(message["agent_id"])
+				read_ids.append(message["agent_ids"])
 				sender_position = message["position"]
 				# print("here")
 				euclidean = math.sqrt((sender_position.x-self.pos.x)**2 + (sender_position.y-self.pos.y)**2)

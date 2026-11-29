@@ -15,12 +15,11 @@ def test_broadcast_display():
     # Expected output:
     # A visual message grid with a diagonal line of different colored circles.
     message_grid = MessageGrid()
-    defenders = []
     for i in range(data["num_defenders"]):
         pos = Position(i*10, i*10)
         defender = Defender(i, pos)
-        defenders.append(defender)
-        defender.broadcast_message(message_grid)
+        defender.enemy_positions.append(Position(0,0))
+        defender.broadcast_messages(message_grid)
 
     print(message_grid)
 
@@ -34,7 +33,7 @@ def test_single_broadcast(sender_position, receiver_position):
     should_receive = math.sqrt((sender_position.x-receiver_position.x)**2+(sender_position.y-receiver_position.y)**2) <= data["comm_radius"]
 
     sender.enemy_positions.append(Position(0,2))
-    sender.broadcast_message(message_grid)
+    sender.broadcast_messages(message_grid)
     receiver.read_messages(message_grid)
 
     passed = (len(receiver.messages) == 1*should_receive)
@@ -74,8 +73,8 @@ def test_multi_broadcast():
 
     sender_1.enemy_positions.append(Position(0,2))
     sender_2.enemy_positions.append(Position(0,0))
-    sender_1.broadcast_message(message_grid)
-    sender_2.broadcast_message(message_grid)
+    sender_1.broadcast_messages(message_grid)
+    sender_2.broadcast_messages(message_grid)
     receiver.read_messages(message_grid)
 
     passed = (len(receiver.messages) == 1*should_receive_1 + 1*should_receive_2)    
@@ -94,12 +93,12 @@ def num_defenders_random_test(seed):
         defender = Defender(i, pos)
         defenders.append(defender)
         defender.enemy_positions.append(Position(0,0))
-        defender.broadcast_message(message_grid)
+        defender.broadcast_messages(message_grid)
 
 
     for defender in defenders:
         # Brute force check how many messages should have been received
-        expected_message_count = 0
+        expected_message_count = 1
         for defender_2 in defenders:
             if defender == defender_2:
                 continue
@@ -122,12 +121,47 @@ def num_defenders_random_test(seed):
     print("\033[42mFull field test success\033[00m")
 
 
+def multi_step_line_test(steps):
+    message_grid = MessageGrid()
+    steps-=1
+
+    defenders = []
+    for i in range(steps):
+        defenders.append(Defender(i, Position(i*data["comm_radius"], 0)))
+
+    defenders[0].enemy_positions.append(Position(0, 0))
+
+    for i in range(steps):
+        for defender in defenders:
+            defender.broadcast_messages(message_grid)
+            defender.read_messages(message_grid)
+        defenders[0].enemy_positions = []
+        message_grid.clear()
+
+    a = bool(defenders[-1].messages)
+    b = data["K"]<=steps
+
+    # print(f"a: {a}, b: {b}")
+
+    passed = (a and b) or (not a and not b)
+    color = 41+passed
+    print(f"\033[{color}mLine test " + "passed"*passed + "failed"*(not passed) + f" with {steps} steps and K={data['K']}\033[00m")
+
 def timing_comparison():
     pass
 
-# thorough_test_broadcast()
+
+
+# test_broadcast_display()
+
 # print("\nSingle test")
-# test_single_broadcast(Position(100, 0), Position(95, 0))
+# test_single_broadcast(Position(10, 0), Position(20, 0))
+
+# thorough_test_broadcast()
+
 # test_multi_broadcast()
-num_defenders_random_test(7)
+
+# num_defenders_random_test(7)
+
+multi_step_line_test(4)
 

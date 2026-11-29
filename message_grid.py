@@ -16,7 +16,7 @@ class MessageGrid():
 				cell = self.grid[x][y]
 				if cell:
 					first_message = cell[0]
-					first_id = first_message["agent_id"]
+					first_id = first_message["agent_ids"][0]
 					color = self.__agent_color(first_id)
 					output += f"\033[{color}m██\033[00m"
 				else:
