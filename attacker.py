@@ -27,5 +27,6 @@ class Attacker(Agent):
 		max_step = data["atk_speed"]/data["fps"]
 		x = world.flag.x-self.pos.x
 		y = world.flag.y-self.pos.y
-		x_scaled = x / (sqrt(x^2 + y^2)) * max_step
-		y_scaled = y / (sqrt(x^2 + y^2)) * max_step
+		x_scaled = x / (sqrt(x**2 + y**2)) * max_step
+		y_scaled = y / (sqrt(x**2 + y**2)) * max_step
+		self.declared = Position(x_scaled,y_scaled)

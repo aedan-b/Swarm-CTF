@@ -45,6 +45,7 @@ FPS = int(config["fps"])
 SEED = int(config["seed"])
 
 from scheduler_sample import sample # scheduler import
+from scheduler import scheduler
 
 #---------------------------------------------------------------------------------------------------------
 
@@ -307,7 +308,10 @@ def draw_frame(screen, font, t, T, attackers, defenders, captured):
 def main(result=None):
     """Putting everything together"""
     if result is None:
-        result = sample(MAP["obstacles"])
+        #result = sample(MAP["obstacles"])
+        #
+        result = scheduler(MAP["flag_position"], MAP["obstacles"])
+        
     defenders_hist, attackers_hist = result # scheduler order here
     D, A = history_to_array(defenders_hist), history_to_array(attackers_hist)
     T = max(len(D), len(A))

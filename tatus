@@ -1,0 +1,35 @@
+[1mdiff --git a/README.md b/README.md[m
+[1mindex 6c3c599..e8b0af0 100644[m
+[1m--- a/README.md[m
+[1m+++ b/README.md[m
+[36m@@ -5,3 +5,6 @@[m
+ <img width="454" height="400" alt="image" src="https://github.com/user-attachments/assets/4c9e2537-8a68-4c14-a5b8-939d8d635209" />[m
+ <img width="780" height="497" alt="image" src="https://github.com/user-attachments/assets/ea2d686f-7478-4f52-b8e4-b65f7376ed01" />[m
+ [m
+[32m+[m[32mMessaging using a broadcast system[m
+[32m+[m[32mfirst agents have a broadcast  phase where they place there message in each gridcell within their broadcast radius in the environment[m
+[32m+[m[32mthen each agent has a receive phase where they read any messages nearby them and calculate if they should have received that message.[m
+[1mdiff --git a/arena.py b/arena.py[m
+[1mindex d0ca52a..6676d18 100644[m
+[1m--- a/arena.py[m
+[1m+++ b/arena.py[m
+[36m@@ -4,3 +4,4 @@[m
+ # define runtime[m
+ # run scheduler to perform stepping[m
+ # visualize[m
+[41m+[m
+[1mdiff --git a/setup.json b/setup.json[m
+[1mindex 79bfd68..d49cda0 100644[m
+[1m--- a/setup.json[m
+[1m+++ b/setup.json[m
+[36m@@ -1,4 +1,6 @@[m
+[31m-max_frames = 1000[m
+[31m-size = 100[m
+[31m-vision_radius = 10[m
+[31m-comm_radius = 10[m
+[32m+[m[32m{[m
+[32m+[m[32m    "comm_radius": 10,[m
+[32m+[m[32m    "max_frames": 1000,[m
+[32m+[m[32m    "size": 100,[m
+[32m+[m[32m    "vision_radius": 10[m
+[32m+[m[32m}[m
