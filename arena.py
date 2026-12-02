@@ -292,10 +292,17 @@ def draw_obstacles(screen):
             x, y, w, h = ob["rect"]
             pygame.draw.rect(screen, OBSTACLE_COLOR, (x * SCALE, y * SCALE, w * SCALE, h * SCALE))
 
+def draw_comm_radius(screen, agents):
+    """Draw communication radius for each agent"""
+    for x, y in agents:
+        pygame.draw.circle(screen, (255, 255, 0), to_px(x, y), COMMUNICATION_RANGE * SCALE, width=1)
+        
 def draw_frame(screen, font, t, T, attackers, defenders, captured):
     """Drawing the arena with agents"""
     screen.fill(BG_COLOR)
     draw_obstacles(screen)
+    draw_comm_radius(screen, attackers)
+    draw_comm_radius(screen, defenders)
     pygame.draw.circle(screen, (255, 255, 255), to_px(*FLAG_POSITION), FLAG_RADIUS * SCALE, width=2)
     for x, y in attackers:
         pygame.draw.circle(screen, ATTACKER_COLOR, to_px(x, y), AGENT_RADIUS * SCALE)
