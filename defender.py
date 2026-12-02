@@ -81,9 +81,10 @@ class Defender(Agent):
 				# print(f"agent {message['agent_id']}")
 				read_ids.append(message["agent_ids"])
 				sender_position = message["position"]
-				euclidean = sqrt((sender_position[0]-self.pos.x)**2 + (sender_position[1]-self.pos.y)**2)
+				euclidean = sqrt((sender_position.x-self.pos.x)**2 + (sender_position.y-self.pos.y)**2)
 				if euclidean <= data["comm_radius"]:
 					self.messages.append(message)
+					self.enemy_positions.extend(message["enemy_positions"])
 
 
 	def __get_nearby_cells(self):
@@ -141,11 +142,11 @@ class Defender(Agent):
 	def sense(self, attackers, world):
 		for atk in attackers:
 			if world.can_see(self.pos, atk.pos):
-				self.messages.append(atk.pos) #NEED TO CHANGE FOR COMPATABILITY
+				self.enemy_positions.append(atk.pos) #NEED TO CHANGE FOR COMPATABILITY
 				# print("IF YOU CAN SEE THIS, THE PREVIOUS LINE NEEDS TO CHANGE")
 
 	def nearest(self, world):
-		nearest = min(self.messages, key=lambda p: world.distance2(self.pos, p))
+		nearest = min(self.enemy_positions, key=lambda p: world.distance2(self.pos, p))
 		return nearest
 
 	def declareChase(self, target, world, max_step = data["def_speed"]/data["fps"]):
@@ -206,7 +207,7 @@ class Defender(Agent):
 	def declareAction(self, world):
 		max_step = data["def_speed"]/data["fps"]
 		#random
-		if not self.messages:
+		if not self.enemy_positions:
 			self.declared = Position(0,0) #stand still
 			# self.declared = Position(random.uniform(-max_step, max_step),random.uniform(-max_step, max_step))
 		else:

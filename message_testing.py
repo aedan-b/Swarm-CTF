@@ -163,5 +163,5 @@ def timing_comparison():
 
 # num_defenders_random_test(7)
 
-multi_step_line_test(4)
+# multi_step_line_test(4)
 

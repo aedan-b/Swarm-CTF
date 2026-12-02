@@ -4,13 +4,14 @@ from defender import Defender
 from attacker import Attacker
 from position import Position
 from world import World
+from message_grid import MessageGrid
 import random
 
 with open("setup.json", "r", encoding="utf-8") as file:
 	data = json.load(file)
 
 def spawn_atk(id, obstacles, rng, pad = 5.0):
-	x=rng.uniform(pad, data["size"]-pad-50)
+	x=rng.uniform(pad, data["size"]-pad-90)
 	y=rng.uniform(pad, data["size"]-pad)
 	return Attacker(id, Position(x,y))
 
@@ -29,20 +30,26 @@ def scheduler(flag, obstacles):
 	game_over = False
 
 	world = World(Position(flag[0],flag[1]), obstacles)
+	mess_grid = MessageGrid()
 
 	for i in range(data["max_frames"]):
+		# print(i)
+		# print(len(defenders[0].messages))
 		step_def = []
 		step_atk = []
 		for agent in defenders:
-			#agent.read_messages()
 			agent.sense(attackers, world)
-			#agent.broadcast_message()
+			agent.broadcast_messages(mess_grid)
+			agent.messages = []
+		for agent in defenders:
+			agent.read_messages(mess_grid)
 			agent.declareAction(world)
+		mess_grid.clear()
 		for agent in attackers:
 			agent.declareAction(world)
 		for agent in defenders:
 			agent.move(world)
-			agent.messages = []
+			agent.enemy_positions = []
 			step_def.append(Position(agent.pos.x,agent.pos.y))
 			
 		for agent in attackers:
