@@ -19,6 +19,7 @@ class Defender(Agent):
 	def __init__(self, id, position):
 		self.broadcast = []
 		self.messages = []
+		self.enemy_positions = []
 		super().__init__(id, position)
 
 	def __str__(self):
@@ -32,43 +33,57 @@ class Defender(Agent):
 	def __repr__(self):
 		return str(self)
 
-	def readMessages(self):
-		#grab messages from location
-		#check actual distance
-		self.messages = []
-
 		
-	def broadcast_message(self):
-		#assemble message
-		self.broadcast = {
-			"agent_id" : self.id,
-			"position" : self.pos,
-			"action" : self.declared,
-			"enemy_positions" : []
-		}
+	def broadcast_messages(self, message_grid):
+		
+		# check if enemy locations are known
+		if self.enemy_positions:
+			
+			# assemble broadcast
+			self.messages.append(
+				{
+					"agent_ids" : [],
+					"position" : self.pos,
+					"action" : self.declared,
+					"enemy_positions" : self.enemy_positions
+				}
+			)
 
-		#place message in arena within radius
-		broadcast_points = self.__get_circle()
-		for point in broadcast_points:
-			# arena.message_grid[point[0]][point[1]].append(self.broadcast) TODO
-			pass
+		# for all received messages, forward them
+		for message in self.messages:
+			
+			# if this agent has already sent this message or if the message has been sent K times skip it
+			if self.id in message["agent_ids"] or len(message["agent_ids"]) >= data["K"]:
+				continue
+
+			message["agent_ids"].append(self.id)
+			message["position"] = self.pos
+
+			#place message in arena within radius
+			broadcast_points = self.__get_circle()
+			for point in broadcast_points:
+				message_grid.grid[point[0]][point[1]].append(message)
 
 
-	def read_messages(self):
+	def read_messages(self, message_grid):
 		cells = self.__get_nearby_cells()
 		
 		read_ids = []
 		messages = []
+		
 		for cell in cells:
-			for message in cell:
-				if message["agent_id"] in read_ids:
+			messages = message_grid.grid[cell[0]][cell[1]]
+			
+			for message in messages:
+				
+				if message["agent_ids"] in read_ids or self.id in message["agent_ids"]:
 					continue
-
-				read_ids.append(message["agent_id"])
+				# print(f"agent {message['agent_id']}")
+				read_ids.append(message["agent_ids"])
 				sender_position = message["position"]
 				euclidean = sqrt((sender_position[0]-self.pos.x)**2 + (sender_position[1]-self.pos.y)**2)
 				if euclidean <= data["comm_radius"]:
-					messages.append(message)
+					self.messages.append(message)
 
 
 	def __get_nearby_cells(self):
@@ -76,8 +91,8 @@ class Defender(Agent):
 		int_y = int(self.pos.y)
 		neighbor_cells = []
 
-		for x in range(int_x-1, int_x+1):
-			for y in range(int_y-1, int_y+1):
+		for x in range(int_x-1, int_x+2):
+			for y in range(int_y-1, int_y+2):
 				self.__safe_append(neighbor_cells, [x, y])
 
 		return neighbor_cells
@@ -101,14 +116,14 @@ class Defender(Agent):
 		while circle_x >= circle_y:
 			for i in range(circle_x + 1):
 
-				self.__safe_append(circle_positions, [circle_x + self.pos.x - i, circle_y + self.pos.y]) 	# first octant ++  |  (x-i),  y 
-				self.__safe_append(circle_positions, [circle_y + self.pos.x, circle_x + self.pos.y - i]) 	# second octant    |  y,      (x-i)
-				self.__safe_append(circle_positions, [-circle_y + self.pos.x, circle_x + self.pos.y - i]) 	# third octant -+  | -y,      (x-i)
-				self.__safe_append(circle_positions, [-circle_x + self.pos.x + i, circle_y + self.pos.y]) 	# fourth octant    | -(x-i),  y
-				self.__safe_append(circle_positions, [-circle_x + self.pos.x + i, -circle_y + self.pos.y]) 	# fifth octant +-  | -(x-i), -y
-				self.__safe_append(circle_positions, [-circle_y + self.pos.x, -circle_x + self.pos.y + i]) 	# sixth octant     | -y,     -(x-i)
-				self.__safe_append(circle_positions, [circle_y + self.pos.x, -circle_x + self.pos.y + i]) 	# seventh octant --|  y,     -(x-i) 
-				self.__safe_append(circle_positions, [circle_x + self.pos.x - i, -circle_y + self.pos.y]) 	# eighth octant    |  (x-i), -y
+				self.__safe_append(circle_positions, [circle_x + int(self.pos.x) - i, circle_y + int(self.pos.y)]) 	# first octant ++  |  (x-i),  y 
+				self.__safe_append(circle_positions, [circle_y + int(self.pos.x), circle_x + int(self.pos.y) - i]) 	# second octant    |  y,      (x-i)
+				self.__safe_append(circle_positions, [-circle_y + int(self.pos.x), circle_x + int(self.pos.y) - i]) 	# third octant -+  | -y,      (x-i)
+				self.__safe_append(circle_positions, [-circle_x + int(self.pos.x) + i, circle_y + int(self.pos.y)]) 	# fourth octant    | -(x-i),  y
+				self.__safe_append(circle_positions, [-circle_x + int(self.pos.x) + i, -circle_y + int(self.pos.y)]) 	# fifth octant +-  | -(x-i), -y
+				self.__safe_append(circle_positions, [-circle_y + int(self.pos.x), -circle_x + int(self.pos.y) + i]) 	# sixth octant     | -y,     -(x-i)
+				self.__safe_append(circle_positions, [circle_y + int(self.pos.x), -circle_x + int(self.pos.y) + i]) 	# seventh octant --|  y,     -(x-i) 
+				self.__safe_append(circle_positions, [circle_x + int(self.pos.x) - i, -circle_y + int(self.pos.y)]) 	# eighth octant    |  (x-i), -y
 			
 
 			d = sqrt((circle_x - 0.5)**2 + (circle_y + 1)**2)

@@ -6,6 +6,8 @@
 	"comm_radius": 10,
 	"max_frames": 1000,
 	"fps": 10,
+	"flag_position": [50,50],
+	"K": 3
 	"size": 100,
 	"vision_radius": 25,
 	"arena_length": 100,
