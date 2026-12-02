@@ -6,34 +6,67 @@ from position import Position
 from world import World
 import random
 
+with open("setup.json", "r", encoding="utf-8") as file:
+	data = json.load(file)
+
+def spawn_atk(id, obstacles, rng, pad = 5.0):
+	x=rng.uniform(pad, data["size"]-pad-50)
+	y=rng.uniform(pad, data["size"]-pad)
+	return Attacker(id, Position(x,y))
+
+def spawn_def(id, obstacles, rng, pad = 5.0):
+	x=rng.uniform(pad, data["size"]-pad)
+	y=rng.uniform(pad, data["size"]-pad)
+	return Defender(id, Position(x,y))
+
+def scheduler(flag, obstacles):
+	history_def = []
+	history_atk = []
+	rng = random.Random(data["seed"])
+	attackers = [spawn_atk(i, obstacles, rng) for i in range(data["num_attackers"])]
+	defenders = [spawn_def(i, obstacles, rng) for i in range(data["num_defenders"])]
+	dead = []
+	game_over = False
+
+	world = World(Position(flag[0],flag[1]), obstacles)
+
+	for i in range(data["max_frames"]):
+		step_def = []
+		step_atk = []
+		for agent in defenders:
+			#agent.read_messages()
+			agent.sense(attackers, world)
+			#agent.broadcast_message()
+			agent.declareAction(world)
+		for agent in attackers:
+			agent.declareAction(world)
+		for agent in defenders:
+			agent.move(world)
+			agent.messages = []
+			step_def.append(Position(agent.pos.x,agent.pos.y))
+			
+		for agent in attackers:
+			agent.move(world)
+			step_atk.append(Position(agent.pos.x,agent.pos.y))
+			for deff in defenders:
+				if world.distance2(agent.pos, deff.pos) < data["agent_radius"]*data["agent_radius"]:
+					dead.append(agent)
+					if len(dead) == len(attackers): game_over = True
+					agent.pos = Position(-9999,-9999) #graveyard workaround
+			if world.distance2(agent.pos, world.flag) < (data["agent_radius"]+data["flag_radius"])*(data["agent_radius"]+data["flag_radius"]):
+				game_over = True
+		#NEED check for game end
+		history_def.append(step_def)
+		history_atk.append(step_atk)
+		if game_over: break
+	return [history_def, history_atk]
+
+	
+
+
 def printAgents(agents):
 	print("[")
 	print("\n".join(f"  {agent}" for agent in agents))
 	print("]")
-if __name__ == "__main__":
-	with open("setup.json", "r", encoding="utf-8") as file:
-		data = json.load(file)
 
-	za_world = World()
-
-	attackers = []
-	for i in range(data["num_defenders"]):
-		attackers.append(Attacker(i, Position(random.uniform(0.0, data["size"]),random.uniform(0.0, data["size"]))))
-
-	defenders = []
-	for i in range(data["num_defenders"]):
-		defenders.append(Defender(i, Position(random.uniform(0.0, data["size"]),random.uniform(0.0, data["size"]))))
-
-	for agent in defenders:
-		agent.declareAction()
-
-	printAgents(defenders)
-
-	for agent in defenders:
-			agent.move(za_world)
-
-	printAgents(defenders)
-
-	# for i in range(data["max_frames"]):
-	# 	for agent in defenders:
-	# 		print(agent.position)
+	

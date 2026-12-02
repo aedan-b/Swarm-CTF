@@ -2,7 +2,7 @@ from agent import Agent
 from position import Position
 import json
 import random
-import math
+from math import sqrt, hypot
 
 # defenders have more "abilities" than you attacker
 # those extra abilities are here
@@ -25,10 +25,10 @@ class Defender(Agent):
 	def __str__(self):
 		# return f"Agent {self.id}: Def | Pos: ({self.position.x:.2f}, {self.position.y:.2f}) | Declared: ({self.declared_action.x:.2f}, {self.declared_action.y:.2f})"
 		return (
-            f"Def Agent {self.id:<3}|  "
-            f"Pos: ({self.pos.x:>6.2f}, {self.pos.y:>6.2f})  |  "
-            f"Declared: ({self.declared.x:>6.2f}, {self.declared.y:>6.2f})"
-        )
+				f"Def Agent {self.id:<3}|  "
+				f"Pos: ({self.pos.x:>6.2f}, {self.pos.y:>6.2f})  |  "
+				f"Declared: ({self.declared.x:>6.2f}, {self.declared.y:>6.2f})"
+		  )
 
 	def __repr__(self):
 		return str(self)
@@ -81,9 +81,7 @@ class Defender(Agent):
 				# print(f"agent {message['agent_id']}")
 				read_ids.append(message["agent_ids"])
 				sender_position = message["position"]
-				# print("here")
-				euclidean = math.sqrt((sender_position.x-self.pos.x)**2 + (sender_position.y-self.pos.y)**2)
-				# print(euclidean)
+				euclidean = sqrt((sender_position[0]-self.pos.x)**2 + (sender_position[1]-self.pos.y)**2)
 				if euclidean <= data["comm_radius"]:
 					self.messages.append(message)
 
@@ -128,7 +126,7 @@ class Defender(Agent):
 				self.__safe_append(circle_positions, [circle_x + int(self.pos.x) - i, -circle_y + int(self.pos.y)]) 	# eighth octant    |  (x-i), -y
 			
 
-			d = math.sqrt((circle_x - 0.5)**2 + (circle_y + 1)**2)
+			d = sqrt((circle_x - 0.5)**2 + (circle_y + 1)**2)
 			if d > data["comm_radius"]:
 				circle_x -= 1
 
@@ -136,24 +134,83 @@ class Defender(Agent):
 
 		return circle_positions
 
-
 	def __safe_append(self, array, point):
 		if self.__check_boundaries(point):
 			array.append(point)
 
+	def sense(self, attackers, world):
+		for atk in attackers:
+			if world.can_see(self.pos, atk.pos):
+				self.messages.append(atk.pos) #NEED TO CHANGE FOR COMPATABILITY
+				# print("IF YOU CAN SEE THIS, THE PREVIOUS LINE NEEDS TO CHANGE")
+
+	def nearest(self, world):
+		nearest = min(self.messages, key=lambda p: world.distance2(self.pos, p))
+		return nearest
+
+	def declareChase(self, target, world, max_step = data["def_speed"]/data["fps"]):
+		x,y = target.x-self.pos.x, target.y-self.pos.y
+		x_scaled = x / (sqrt(x**2 + y**2)) * max_step
+		y_scaled = y / (sqrt(x**2 + y**2)) * max_step
+		self.declared = Position(x_scaled,y_scaled)
+
+	def declareIntercept(self, target, world,	max_step=data["def_speed"] / data["fps"]):
+		ax, ay = target.x, target.y
+		fx, fy = world.flag.x, world.flag.y
+		dx,dy = fx-ax, fy-ay
+		length_sq = dx*dx + dy*dy
+		intercept = None
+		if length_sq == 0:
+			self.declared = Position(0, 0)
+			return
+		#defender
+		cx, cy = self.pos.x, self.pos.y
+		dxx = dx / sqrt(length_sq)*data["atk_speed"]
+		dyy = dy / sqrt(length_sq)*data["atk_speed"]
+
+		for i in range(1, 100 + 1):
+			t = 10 * i / 100
+
+			# Predicted attacker position
+			px = ax + dxx * t
+			py = ay + dyy * t
+
+			# Defender distance to predicted position
+			dist = hypot(px - cx, py - cy)
+
+			# Can defender reach this position by time t?
+			if dist <= data["def_speed"] * t:
+				intercept = Position(px, py)
+				break
 		
-	def declareAction(self):
+		if intercept is None:
+			intercept = Position(
+					ax + dxx * 10,
+					ay + dyy * 10
+			)
+		move_x = intercept.x - cx
+		move_y = intercept.y - cy
+		distance = hypot(move_x, move_y)
+
+		if distance == 0:
+			self.declared = Position(0, 0)
+			return
+
+		step = min(max_step, distance)
+
+		move_x = move_x / distance * step
+		move_y = move_y / distance * step
+
+		self.declared = Position(move_x, move_y)
+		
+	def declareAction(self, world):
+		max_step = data["def_speed"]/data["fps"]
 		#random
 		if not self.messages:
-			max_step = data["def_speed"]/data["fps"]
-			self.declared = Position(random.uniform(-max_step, max_step),random.uniform(-max_step, max_step))
-
-	def move(self, world):
-		new_pos = Position(self.pos.x + self.declared.x,
-		                   self.pos.y + self.declared.y)
-		if(world.validMove(new_pos)):
-			self.pos = new_pos
-			self.declared = Position(0.0,0.0)
+			self.declared = Position(0,0) #stand still
+			# self.declared = Position(random.uniform(-max_step, max_step),random.uniform(-max_step, max_step))
 		else:
-			print("AGENT OUT OF BOUNDS")
-			self.declared = Position(0.0,0.0)
+			#Target
+			target = self.nearest(world)
+			#Manuver
+			self.declareIntercept(target, world)

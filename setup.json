@@ -6,12 +6,13 @@
 	"comm_radius": 10,
 	"max_frames": 1000,
 	"fps": 10,
-	"size": 100, 
-	"vision_radius": 10,
+	"flag_position": [50,50],
+	"K": 3
+	"size": 100,
+	"vision_radius": 25,
 	"arena_length": 100,
 	"arena_width": 100,
-	"flag_position": [50,50],
 	"flag_radius": 3,
-	"seed": 0,
-	"K": 3
+	"agent_radius": 0.5,
+	"seed": 1
 }
