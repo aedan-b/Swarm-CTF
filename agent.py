@@ -4,8 +4,8 @@
   # how they interact
   # how they move
   # each agent's goal
-    # defend flag
-    # "touch" flag
+	 # defend flag
+	 # "touch" flag
 from position import Position
 
 class Agent():
@@ -13,3 +13,18 @@ class Agent():
 		self.id = id
 		self.pos = position
 		self.declared = Position(0.0, 0.0)
+
+	def move(self, world):
+		new_pos = Position(self.pos.x + self.declared.x,
+								 self.pos.y + self.declared.y)
+		if(self.pos.x == -9999 and self.pos.y == -9999): #graveyard
+			self.declared = Position(0.0,0.0)
+		elif(world.validPos(new_pos)):
+			self.pos = new_pos
+			self.declared = Position(0.0,0.0)
+		else:
+			print(self.id)
+			print(self.pos)
+			print(self.declared)
+			print("AGENT OUT OF BOUNDS")
+			self.declared = Position(0.0,0.0)
