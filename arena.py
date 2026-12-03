@@ -10,7 +10,7 @@ from enum import Enum            # Team.ATTACKER / Team.DEFENDER, agent states
 
 # --- Numerics / data ---
 import numpy as np               # positions as (N,2) arrays, vectorized movement, RNG via np.random.default_rng(seed)
-from scipy.spatial import cKDTree  # fast neighbor queries ("who's in comm range?"), essential once N gets large
+# from scipy.spatial import cKDTree  # fast neighbor queries ("who's in comm range?"), essential once N gets large
 import pandas as pd              # step 5: store per-timestep positional/message/capture logs, export to CSV
 
 # --- Visualization ---
