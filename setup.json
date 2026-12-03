@@ -4,7 +4,7 @@
 	"num_attackers": 30,
 	"atk_speed": 2.0,
 	"comm_radius": 35,
-	"max_frames": 1000,
+	"max_frames": 50,
 	"fps": 10,
 	"flag_position": [50,50],
 	"K": 2,

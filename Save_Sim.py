@@ -12,10 +12,11 @@ def save_sim(filename):
 
 
 def play_sim(filename):
-    with open(filename, 'rb') as file:
-        histories = pickle.load(filename)
+    with open(filename + ".pkl", 'rb') as file:
+        histories = pickle.load(file)
         player(histories)
 
 
 
-save_sim("simulations/metric/test")
+# save_sim("simulations/metric/test")
+play_sim("simulations/metric/test")
