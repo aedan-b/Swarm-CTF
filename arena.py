@@ -85,7 +85,7 @@ history = []  # list of dicts to store per-timestep data
 MAPS = {
     1: {
         "name": "Open field",
-        "flag_position": (75, 50),
+        "flag_position": (50, 50),
         "attacker_spawn": (0, 20, 20, 80),  # xmin, xmax, ymin, ymax
         "defender_spawn": "around_flag",
         "obstacles": [],
@@ -297,12 +297,13 @@ def draw_comm_radius(screen, agents):
     for x, y in agents:
         pygame.draw.circle(screen, (255, 255, 0), to_px(x, y), COMMUNICATION_RANGE * SCALE, width=1)
         
-def draw_frame(screen, font, t, T, attackers, defenders, captured):
+def draw_frame(screen, font, t, T, attackers, defenders, captured, topological):
     """Drawing the arena with agents"""
     screen.fill(BG_COLOR)
     draw_obstacles(screen)
-    draw_comm_radius(screen, attackers)
-    draw_comm_radius(screen, defenders)
+    if not topological:
+        draw_comm_radius(screen, attackers)
+        draw_comm_radius(screen, defenders)
     pygame.draw.circle(screen, (255, 255, 255), to_px(*FLAG_POSITION), FLAG_RADIUS * SCALE, width=2)
     for x, y in attackers:
         pygame.draw.circle(screen, ATTACKER_COLOR, to_px(x, y), AGENT_RADIUS * SCALE)
@@ -314,10 +315,9 @@ def draw_frame(screen, font, t, T, attackers, defenders, captured):
         
 def main(result=None):
     """Putting everything together"""
+    topological = True
     if result is None:
-        #result = sample(MAP["obstacles"])
-        #
-        result = scheduler(MAP["flag_position"], MAP["obstacles"])
+        result = scheduler(MAP["flag_position"], MAP["obstacles"], topological)
         
     defenders_hist, attackers_hist = result # scheduler order here
     D, A = history_to_array(defenders_hist), history_to_array(attackers_hist)
@@ -343,7 +343,7 @@ def main(result=None):
         a = A[min(t, len(A) - 1)] if len(A) else np.empty((0, 2))
         d = D[min(t, len(D) - 1)] if len(D) else np.empty((0, 2))
         captured = capture_t is not None and t >= capture_t
-        draw_frame(screen, font, t, T, a, d, captured) # drawing
+        draw_frame(screen, font, t, T, a, d, captured, topological) # drawing
         if not paused:
             t = min(t + 1, T - 1)
         clock.tick(FPS)

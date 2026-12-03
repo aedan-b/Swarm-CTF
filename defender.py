@@ -11,16 +11,9 @@ import copy
 with open("setup.json", "r", encoding="utf-8") as file:
 	data = json.load(file)
 
-# for the defender, the extension will consist of:
-  # messaging
-  # coordination
-
-
 class Defender(Agent):
 	def __init__(self, id, position):
-		self.broadcast = []
 		self.messages = []
-		self.enemy_positions = []
 		self.known_threats = []
 		super().__init__(id, position)
 
@@ -35,7 +28,147 @@ class Defender(Agent):
 	def __repr__(self):
 		return str(self)
 
+	def declareChase(self, target, world, max_step = data["def_speed"]/data["fps"]):
+		x,y = target.x-self.pos.x, target.y-self.pos.y
+		x_scaled = x / (sqrt(x**2 + y**2)) * max_step
+		y_scaled = y / (sqrt(x**2 + y**2)) * max_step
+		self.declared = Position(x_scaled,y_scaled)
+
+	def declareIntercept(self, target, world,	max_step=data["def_speed"] / data["fps"]):
+		ax, ay = target.x, target.y
+		fx, fy = world.flag.x, world.flag.y
+		dx,dy = fx-ax, fy-ay
+		length_sq = dx*dx + dy*dy
+		intercept = None
+		if length_sq == 0:
+			self.declared = Position(0, 0)
+			return
+		#defender
+		cx, cy = self.pos.x, self.pos.y
+		dxx = dx / sqrt(length_sq)*data["atk_speed"]
+		dyy = dy / sqrt(length_sq)*data["atk_speed"]
+
+		horizon = 5
+		for i in range(1, 10*horizon + 1):
+			t = i / 10
+
+			# Predicted attacker position
+			px = ax + dxx * t
+			py = ay + dyy * t
+
+			# Defender distance to predicted position
+			dist = hypot(px - cx, py - cy)
+
+			# Can defender reach this position by time t?
+			if dist <= data["def_speed"] * t:
+				intercept = Position(px, py)
+				break
 		
+		if intercept is None:
+			intercept = Position(
+					ax + dxx * horizon,
+					ay + dyy * horizon
+			)
+		move_x = intercept.x - cx
+		move_y = intercept.y - cy
+		distance = hypot(move_x, move_y)
+
+		if distance == 0:
+			self.declared = Position(0, 0)
+			return
+
+		step = min(max_step, distance)
+
+		move_x = move_x / distance * step
+		move_y = move_y / distance * step
+
+		self.declared = Position(move_x, move_y)
+		
+	
+
+class Defender_Topo(Defender):
+	def __init__(self, id, position):
+		self.inbox = []
+		self.incoming_inbox = []
+		super().__init__(id, position)
+
+	class Message():
+		def __init__(self, sendhist, enemy_pos, lifetime = 0):
+			self.sendhist = sendhist
+			self.pos = enemy_pos
+			self.lifetime = lifetime
+		def __str__(self):
+			# return f"Agent {self.id}: Def | Pos: ({self.position.x:.2f}, {self.position.y:.2f}) | Declared: ({self.declared_action.x:.2f}, {self.declared_action.y:.2f})"
+			return (
+					f"Agents {', '.join(map(str, self.sendhist))}|  "
+					f"Pos: ({self.pos.x:>6.2f}, {self.pos.y:>6.2f})  |  "
+					f"Lifetime: {self.lifetime:>6.2f}"
+				)
+		def __repr__(self):
+			return str(self)
+		
+	def sense(self, attackers, world):
+		for atk in attackers:
+			if world.can_see(self.pos, atk.pos):
+				self.known_threats.append(self.Message([self.id], atk.pos))
+
+	def declareAction(self, world):
+		max_step = data["def_speed"]/data["fps"]
+		#random
+		if not self.known_threats:
+			self.declared = Position(0,0) #stand still
+			# self.declared = Position(random.uniform(-max_step, max_step),random.uniform(-max_step, max_step))
+		else:
+			#Target
+			target = self.nearest(self.known_threats, world, positions=False)[0]
+			#Manuver
+			self.declareIntercept(target.pos, world)
+
+	def read(self):
+		if self.inbox:
+			self.known_threats.extend(self.inbox)
+			self.inbox = []
+
+	def pull(self, deff, world):
+		for neighbor in self.nearest(deff, world, data["Topo_n"], False): #pull from closest neighbors
+			for threat in neighbor.known_threats:
+				if threat.lifetime < data["K"] and not (self.id in threat.sendhist): #agent is not in send history and lifetime less then max
+					new_history = threat.sendhist + [self.id]
+					self.incoming_inbox.append(
+						self.Message(
+							new_history,
+							Position(threat.pos.x, threat.pos.y),
+							threat.lifetime + 1
+						)
+					)
+
+	def clear(self):
+		self.known_threats = []
+			
+
+class Defender_Metric(Defender):
+	def __init__(self, id, position):
+		self.enemy_positions = []
+		super().__init__(id, position)
+
+	def sense(self, attackers, world):
+		for atk in attackers:
+			if world.can_see(self.pos, atk.pos):
+				self.enemy_positions.append(atk.pos)
+				self.known_threats.append(atk.pos)
+
+	def declareAction(self, world):
+		max_step = data["def_speed"]/data["fps"]
+		#random
+		if not self.known_threats:
+			self.declared = Position(0,0) #stand still
+			# self.declared = Position(random.uniform(-max_step, max_step),random.uniform(-max_step, max_step))
+		else:
+			#Target
+			target = self.nearest(self.known_threats, world)[0]
+			#Manuver
+			self.declareIntercept(target, world)
+
 	def broadcast_messages(self, message_grid):
 		
 		# check if enemy locations are known
@@ -66,7 +199,6 @@ class Defender(Agent):
 			for point in broadcast_points:
 				message_grid.grid[point[0]][point[1]].append(message)
 
-
 	def read_messages(self, message_grid):
 		cells = self.__get_nearby_cells()
 		
@@ -80,7 +212,6 @@ class Defender(Agent):
 				
 				if message["agent_ids"] in read_ids or self.id in message["agent_ids"]:
 					continue
-				# print(f"agent {message['agent_id']}")
 				read_ids.append(message["agent_ids"])
 				sender_position = message["position"]
 				euclidean = sqrt((sender_position.x-self.pos.x)**2 + (sender_position.y-self.pos.y)**2)
@@ -88,7 +219,6 @@ class Defender(Agent):
 					self.messages.append(copy.deepcopy(message))
 					# self.enemy_positions.extend(message["enemy_positions"])
 					self.known_threats.extend(message["enemy_positions"])
-
 
 	def __get_nearby_cells(self):
 		int_x = int(self.pos.x)
@@ -101,7 +231,6 @@ class Defender(Agent):
 
 		return neighbor_cells
 
-
 	def __check_boundaries(self, point, grid_size=data["size"]):
 		if point[0] < 0 or point[1] < 0:
 			return False
@@ -109,7 +238,6 @@ class Defender(Agent):
 			return False
 		else:
 			return True
-
 
 	def __get_circle(self):
 		# returns a list of points in a circle around the agent with a given radius
@@ -141,80 +269,4 @@ class Defender(Agent):
 	def __safe_append(self, array, point):
 		if self.__check_boundaries(point):
 			array.append(point)
-
-	def sense(self, attackers, world):
-		for atk in attackers:
-			if world.can_see(self.pos, atk.pos):
-				self.enemy_positions.append(atk.pos)
-				self.known_threats.append(atk.pos)
-
-	def nearest(self, world):
-		nearest = min(self.known_threats, key=lambda p: world.distance2(self.pos, p))
-		return nearest
-
-	def declareChase(self, target, world, max_step = data["def_speed"]/data["fps"]):
-		x,y = target.x-self.pos.x, target.y-self.pos.y
-		x_scaled = x / (sqrt(x**2 + y**2)) * max_step
-		y_scaled = y / (sqrt(x**2 + y**2)) * max_step
-		self.declared = Position(x_scaled,y_scaled)
-
-	def declareIntercept(self, target, world,	max_step=data["def_speed"] / data["fps"]):
-		ax, ay = target.x, target.y
-		fx, fy = world.flag.x, world.flag.y
-		dx,dy = fx-ax, fy-ay
-		length_sq = dx*dx + dy*dy
-		intercept = None
-		if length_sq == 0:
-			self.declared = Position(0, 0)
-			return
-		#defender
-		cx, cy = self.pos.x, self.pos.y
-		dxx = dx / sqrt(length_sq)*data["atk_speed"]
-		dyy = dy / sqrt(length_sq)*data["atk_speed"]
-
-		for i in range(1, 100 + 1):
-			t = 10 * i / 100
-
-			# Predicted attacker position
-			px = ax + dxx * t
-			py = ay + dyy * t
-
-			# Defender distance to predicted position
-			dist = hypot(px - cx, py - cy)
-
-			# Can defender reach this position by time t?
-			if dist <= data["def_speed"] * t:
-				intercept = Position(px, py)
-				break
-		
-		if intercept is None:
-			intercept = Position(
-					ax + dxx * 10,
-					ay + dyy * 10
-			)
-		move_x = intercept.x - cx
-		move_y = intercept.y - cy
-		distance = hypot(move_x, move_y)
-
-		if distance == 0:
-			self.declared = Position(0, 0)
-			return
-
-		step = min(max_step, distance)
-
-		move_x = move_x / distance * step
-		move_y = move_y / distance * step
-
-		self.declared = Position(move_x, move_y)
-		
-	def declareAction(self, world):
-		max_step = data["def_speed"]/data["fps"]
-		#random
-		if not self.known_threats:
-			self.declared = Position(0,0) #stand still
-			# self.declared = Position(random.uniform(-max_step, max_step),random.uniform(-max_step, max_step))
-		else:
-			#Target
-			target = self.nearest(world)
-			#Manuver
-			self.declareIntercept(target, world)
+	
