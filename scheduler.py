@@ -33,8 +33,6 @@ def scheduler(flag, obstacles):
 	mess_grid = MessageGrid()
 
 	for i in range(data["max_frames"]):
-		# print(i)
-		# print(len(defenders[0].messages))
 		step_def = []
 		step_atk = []
 		for agent in defenders:
@@ -45,11 +43,21 @@ def scheduler(flag, obstacles):
 			agent.read_messages(mess_grid)
 			agent.declareAction(world)
 		mess_grid.clear()
+
+		print(i)
+		print(len(defenders[0].messages))
+		if defenders[0].messages and i < 30:
+			print(defenders[0].messages[-1])
+			# print(defenders[6].messages[-1])
+		print(len(defenders[0].enemy_positions))
+		print()
+
 		for agent in attackers:
 			agent.declareAction(world)
 		for agent in defenders:
 			agent.move(world)
 			agent.enemy_positions = []
+			agent.known_threats = []
 			step_def.append(Position(agent.pos.x,agent.pos.y))
 			
 		for agent in attackers:

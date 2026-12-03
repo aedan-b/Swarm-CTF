@@ -1,5 +1,5 @@
 {
-	"num_defenders": 15,
+	"num_defenders": 10,
 	"def_speed": 2.0,
 	"num_attackers": 30,
 	"atk_speed": 2.0,
