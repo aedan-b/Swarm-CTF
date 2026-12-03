@@ -38,17 +38,20 @@ class Defender(Agent):
 		ax, ay = target.x, target.y
 		fx, fy = world.flag.x, world.flag.y
 		dx,dy = fx-ax, fy-ay
-		length_sq = dx*dx + dy*dy
+		capture_dist = world.distance_to_flag(target)
 		intercept = None
-		if length_sq == 0:
+		if capture_dist == 0:
 			self.declared = Position(0, 0)
 			return
 		#defender
 		cx, cy = self.pos.x, self.pos.y
-		dxx = dx / sqrt(length_sq)*data["atk_speed"]
-		dyy = dy / sqrt(length_sq)*data["atk_speed"]
+		dxx = dx / capture_dist*data["atk_speed"]
+		dyy = dy / capture_dist*data["atk_speed"]
 
-		horizon = 5
+		horizon = min(
+			5,
+			int(capture_dist / data["atk_speed"])
+		)
 		for i in range(1, 10*horizon + 1):
 			t = i / 10
 
@@ -74,26 +77,25 @@ class Defender(Agent):
 		distance = hypot(move_x, move_y)
 
 		if distance == 0:
-			self.declared = Position(0, 0)
-			return
+			return Position(0, 0)
 
 		step = min(max_step, distance)
 
 		move_x = move_x / distance * step
 		move_y = move_y / distance * step
 
-		self.declared = Position(move_x, move_y)
-		
-	
+		return Position(move_x, move_y)
 
 class Defender_Topo(Defender):
 	def __init__(self, id, position):
 		self.inbox = []
 		self.incoming_inbox = []
+		self.target_claims = {}
 		super().__init__(id, position)
 
 	class Message():
-		def __init__(self, sendhist, enemy_pos, lifetime = 0):
+		def __init__(self, id, sendhist, enemy_pos, lifetime = 0):
+			self.id = id
 			self.sendhist = sendhist
 			self.pos = enemy_pos
 			self.lifetime = lifetime
@@ -106,11 +108,64 @@ class Defender_Topo(Defender):
 				)
 		def __repr__(self):
 			return str(self)
+
+	class Claim:
+		def __init__(self, attacker_id, defender_id, sendhist, lifetime=0):
+			self.attacker_id = attacker_id
+			self.defender_id = defender_id
+			self.sendhist = sendhist
+			self.lifetime = lifetime
 		
 	def sense(self, attackers, world):
 		for atk in attackers:
 			if world.can_see(self.pos, atk.pos):
-				self.known_threats.append(self.Message([self.id], atk.pos))
+				self.known_threats.append(self.Message(atk.id, [self.id], atk.pos))
+
+	def can_intercept(self, target, world):
+		ax, ay = target.pos.x, target.pos.y
+		fx, fy = world.flag.x, world.flag.y
+		dx, dy = fx - ax, fy - ay
+		center_dist = hypot(dx, dy)
+		capture_dist = world.distance_to_flag(target.pos)
+		if capture_dist == 0:
+			return False
+		# Attacker velocity
+		vx = dx / center_dist * data["atk_speed"]
+		vy = dy / center_dist * data["atk_speed"]
+
+		# Defender position
+		cx, cy = self.pos.x, self.pos.y
+
+		# Time until attacker reaches flag
+		atk_time = capture_dist / data["atk_speed"]
+
+		# Check possible interception times
+		for i in range(1, int(atk_time * 10) + 1):
+			t = i / 10
+
+			# Predicted attacker position
+			px = ax + vx * t
+			py = ay + vy * t
+
+			# Defender distance to predicted position
+			dist = hypot(px - cx, py - cy)
+
+			# Can defender reach this position?
+			if dist <= .9 * data["def_speed"] * t:
+					return True
+
+		return False
+
+	def target_priority(self, threat, world):
+		defender_dist = sqrt(world.distance2(self.pos, threat.pos))
+		flag_dist = world.distance_to_flag(threat.pos)
+		L = data["size"]
+		w_d = 0.4
+		w_f = 0.6
+		return (
+			w_d * defender_dist / L +
+			w_f * flag_dist / L
+		)
 
 	def declareAction(self, world):
 		max_step = data["def_speed"]/data["fps"]
@@ -119,10 +174,37 @@ class Defender_Topo(Defender):
 			self.declared = Position(0,0) #stand still
 			# self.declared = Position(random.uniform(-max_step, max_step),random.uniform(-max_step, max_step))
 		else:
-			#Target
-			target = self.nearest(self.known_threats, world, positions=False)[0]
+			# Sort attackers by distance
+			threats = sorted(
+				[
+					t for t in self.known_threats
+					if self.can_intercept(t, world)
+				],
+				key=lambda t: self.target_priority(t, world)
+			)
+			if not threats:
+				self.declared = Position(0,0)
+				return
+			# threats = sorted(
+			# 	self.known_threats,
+			# 	key=lambda t: world.distance2(self.pos, t.pos)
+			# )
+			# Find first unclaimed attacker
+			target = None
+			for threat in threats:
+				if threat.id not in self.target_claims:
+						target = threat
+						self.target_claims[threat.id] = self.Claim(
+							threat.id,
+							self.id,
+							[self.id],
+							0
+						)
+						break
+			if target is None:
+				target = threats[0]
 			#Manuver
-			self.declareIntercept(target.pos, world)
+			self.declared = self.declareIntercept(target.pos, world)
 
 	def read(self):
 		if self.inbox:
@@ -130,20 +212,39 @@ class Defender_Topo(Defender):
 			self.inbox = []
 
 	def pull(self, deff, world):
-		for neighbor in self.nearest(deff, world, data["Topo_n"], False): #pull from closest neighbors
+		existing_ids = {t.id for t in self.incoming_inbox}
+		for neighbor in self.nearest(deff, world, data["Topo_n"]+1, False): #pull from closest neighbors
+			if neighbor.id == self.id:
+				continue
 			for threat in neighbor.known_threats:
-				if threat.lifetime < data["K"] and not (self.id in threat.sendhist): #agent is not in send history and lifetime less then max
-					new_history = threat.sendhist + [self.id]
+				if (threat.id not in existing_ids
+					and threat.lifetime < data["K"]
+					and self.id not in threat.sendhist): #agent is not in send history and lifetime less then max
 					self.incoming_inbox.append(
 						self.Message(
-							new_history,
+							threat.id,
+							threat.sendhist + [self.id],
 							Position(threat.pos.x, threat.pos.y),
 							threat.lifetime + 1
 						)
 					)
+					existing_ids.add(threat.id)
+			# Pull target claims
+			for attacker_id, claim in neighbor.target_claims.items():
+					if claim.lifetime < data["K"] and self.id not in claim.sendhist:
+						self.target_claims.setdefault(
+							attacker_id,
+							self.Claim(
+									attacker_id,
+									claim.defender_id,
+									claim.sendhist + [self.id],
+									claim.lifetime + 1
+							)
+						)
 
 	def clear(self):
 		self.known_threats = []
+		self.target_claims = {}
 			
 
 class Defender_Metric(Defender):

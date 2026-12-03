@@ -5,19 +5,28 @@ from attacker import Attacker
 from position import Position
 from world import World
 from message_grid import MessageGrid
+from math import pi, cos, sin
 import random
 
 with open("setup.json", "r", encoding="utf-8") as file:
 	data = json.load(file)
 
-def spawn_atk(id, obstacles, rng, pad = 5.0):
-	x=rng.uniform(pad, data["size"]-pad-90)
-	y=rng.uniform(pad, data["size"]-pad)
+def spawn_atk(id, world, rng, pad = 5.0):
+	min_radius = data["size"]/2 * 0.80
+	max_radius = data["size"]/2 * 0.95
+	theta = rng.uniform(0, 2 * pi)
+	radius = rng.uniform(min_radius, max_radius)
+	x = world.flag.x + radius * cos(theta)
+	y = world.flag.y + radius * sin(theta)
 	return Attacker(id, Position(x,y))
 
-def spawn_def(id, obstacles, rng, pad = 5.0, topological = False):
-	x=rng.uniform(pad, data["size"]-pad)
-	y=rng.uniform(pad, data["size"]-pad)
+def spawn_def(id, world, rng, pad = 5.0, topological = False):
+	min_radius = data["size"]/2 * 0.2
+	max_radius = data["size"]/2 * 0.3
+	theta = rng.uniform(0, 2 * pi)
+	radius = rng.uniform(min_radius, max_radius)
+	x = world.flag.x + radius * cos(theta)
+	y = world.flag.y + radius * sin(theta)
 	if topological:
 		return Defender_Topo(id, Position(x,y))
 	else:
@@ -27,12 +36,13 @@ def scheduler(flag, obstacles, topological = False):
 	history_def = []
 	history_atk = []
 	rng = random.Random(data["seed"])
-	attackers = [spawn_atk(i, obstacles, rng) for i in range(data["num_attackers"])]
-	defenders = [spawn_def(i, obstacles, rng, topological=topological) for i in range(data["num_defenders"])]
+	world = World(Position(flag[0],flag[1]), obstacles)
+	attackers = [spawn_atk(i, world, rng) for i in range(data["num_attackers"])]
+	defenders = [spawn_def(i, world, rng, topological=topological) for i in range(data["num_defenders"])]
 	dead = []
 	game_over = False
 
-	world = World(Position(flag[0],flag[1]), obstacles)
+	
 
 	if topological:
 		for i in range(data["max_frames"]):
@@ -42,8 +52,9 @@ def scheduler(flag, obstacles, topological = False):
 				agent.sense(attackers, world)
 				agent.read()
 			for agent in defenders:
-				agent.declareAction(world)
 				agent.pull(defenders, world)
+				agent.declareAction(world)
+				
 			for agent in attackers:
 				agent.declareAction(defenders, world)
 			for agent in defenders:

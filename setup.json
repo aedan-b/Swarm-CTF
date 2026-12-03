@@ -1,19 +1,20 @@
 {
 	"num_defenders": 10,
 	"def_speed": 2.0,
-	"num_attackers": 5,
+	"num_attackers": 20,
 	"atk_speed": 2.0,
 	"comm_radius": 25,
 	"max_frames": 1000,
 	"fps": 10,
 	"flag_position": [50,50],
-	"K": 3,
-	"Topo_n": 4,
+	"K": 0,
+	"Topo_n": 3,
 	"size": 100,
 	"vision_radius": 35,
 	"arena_length": 100,
 	"arena_width": 100,
 	"flag_radius": 3,
 	"agent_radius": 0.5,
-	"seed": 1
+	"seed": 1,
+	"topological": 1
 }

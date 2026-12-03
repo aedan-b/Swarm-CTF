@@ -43,6 +43,7 @@ COMMUNICATION_RANGE = float(config["comm_radius"])
 MAX_TIMESTEPS = int(config["max_frames"])
 FPS = int(config["fps"])
 SEED = int(config["seed"])
+TOPOLOGICAL = bool(config["topological"])
 
 from scheduler_sample import sample # scheduler import
 from scheduler import scheduler
@@ -297,11 +298,11 @@ def draw_comm_radius(screen, agents):
     for x, y in agents:
         pygame.draw.circle(screen, (255, 255, 0), to_px(x, y), COMMUNICATION_RANGE * SCALE, width=1)
         
-def draw_frame(screen, font, t, T, attackers, defenders, captured, topological):
+def draw_frame(screen, font, t, T, attackers, defenders, captured):
     """Drawing the arena with agents"""
     screen.fill(BG_COLOR)
     draw_obstacles(screen)
-    if not topological:
+    if not TOPOLOGICAL:
         draw_comm_radius(screen, attackers)
         draw_comm_radius(screen, defenders)
     pygame.draw.circle(screen, (255, 255, 255), to_px(*FLAG_POSITION), FLAG_RADIUS * SCALE, width=2)
@@ -315,9 +316,8 @@ def draw_frame(screen, font, t, T, attackers, defenders, captured, topological):
         
 def main(result=None):
     """Putting everything together"""
-    topological = True
     if result is None:
-        result = scheduler(MAP["flag_position"], MAP["obstacles"], topological)
+        result = scheduler(MAP["flag_position"], MAP["obstacles"], TOPOLOGICAL)
         
     defenders_hist, attackers_hist = result # scheduler order here
     D, A = history_to_array(defenders_hist), history_to_array(attackers_hist)
@@ -343,7 +343,7 @@ def main(result=None):
         a = A[min(t, len(A) - 1)] if len(A) else np.empty((0, 2))
         d = D[min(t, len(D) - 1)] if len(D) else np.empty((0, 2))
         captured = capture_t is not None and t >= capture_t
-        draw_frame(screen, font, t, T, a, d, captured, topological) # drawing
+        draw_frame(screen, font, t, T, a, d, captured) # drawing
         if not paused:
             t = min(t + 1, T - 1)
         clock.tick(FPS)

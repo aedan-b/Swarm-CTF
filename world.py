@@ -1,5 +1,6 @@
 import json
 from position import Position
+from math import hypot
 
 with open("setup.json", "r", encoding="utf-8") as file:
 	data = json.load(file)
@@ -39,6 +40,15 @@ class World():
 		x2, y2 = target.x, target.y
 		dx, dy = x2-x1, y2-y1
 		return dx*dx + dy*dy
+
+	def distance_to_flag(self, pos):
+		return max(
+			0,
+			hypot(
+					pos.x - self.flag.x,
+					pos.y - self.flag.y
+			) - data["flag_radius"] - data["agent_radius"]
+		)
 	
 	def can_see(self, observer, target):
 		x1, y1 = observer.x, observer.y
