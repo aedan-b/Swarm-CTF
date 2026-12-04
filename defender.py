@@ -1,15 +1,20 @@
 from agent import Agent
 from position import Position
-import json
-import random
 from math import sqrt, hypot
 import copy
 
 # defenders have more "abilities" than you attacker
 # those extra abilities are here
 
-with open("setup.json", "r", encoding="utf-8") as file:
-	data = json.load(file)
+import json
+import argparse
+from pathlib import Path
+parser = argparse.ArgumentParser()
+parser.add_argument("--config", default="setup.json", help="Path to simulation configuration")
+args = parser.parse_args()
+config_path = Path(__file__).parent / args.config
+with open(config_path, "r") as f:
+    data = json.load(f)
 
 class Defender(Agent):
 	def __init__(self, id, position):
@@ -167,11 +172,19 @@ class Defender_Topo(Defender):
 			w_f * flag_dist / L
 		)
 
-	def declareAction(self, world):
+	def declareAction(self, deff, world):
 		max_step = data["def_speed"]/data["fps"]
 		#random
 		if not self.known_threats:
-			self.declared = Position(0,0) #stand still
+			ally_near = self.nearest(deff, world, 2, positions=False)[1]
+			x,y = self.pos.x-ally_near.pos.x, self.pos.y-ally_near.pos.y
+			dist2 = world.distance2(self.pos, ally_near.pos)
+			if x==0: x_scaled=0
+			else: x_scaled = x / (sqrt(x**2 + y**2)) * max_step * min(1, 13/dist2)
+			if y==0: y_scaled=0
+			else: y_scaled = y / (sqrt(x**2 + y**2)) * max_step * min(1, 13/dist2)
+			away = Position(x_scaled, y_scaled )
+			self.declared = away
 			# self.declared = Position(random.uniform(-max_step, max_step),random.uniform(-max_step, max_step))
 		else:
 			# Sort attackers by distance
@@ -183,7 +196,14 @@ class Defender_Topo(Defender):
 				key=lambda t: self.target_priority(t, world)
 			)
 			if not threats:
-				self.declared = Position(0,0)
+				x,y = world.flag.x-self.pos.x, world.flag.y-self.pos.y
+				dist2 = world.distance2(self.pos, world.flag)
+				if x==0: x_scaled=0
+				else: x_scaled = x / (sqrt(x**2 + y**2)) * max_step
+				if y==0: y_scaled=0
+				else: y_scaled = y / (sqrt(x**2 + y**2)) * max_step
+				toward_flag = Position(x_scaled, y_scaled )
+				self.declared = toward_flag
 				return
 			# threats = sorted(
 			# 	self.known_threats,
@@ -258,11 +278,19 @@ class Defender_Metric(Defender):
 				self.enemy_positions.append(atk.pos)
 				self.known_threats.append(atk.pos)
 
-	def declareAction(self, world):
+	def declareAction(self, deff, world):
 		max_step = data["def_speed"]/data["fps"]
 		#random
 		if not self.known_threats:
-			self.declared = Position(0,0) #stand still
+			ally_near = self.nearest(deff, world, 2, positions=False)[1]
+			x,y = self.pos.x-ally_near.pos.x, self.pos.y-ally_near.pos.y
+			dist2 = world.distance2(self.pos, ally_near.pos)
+			if x==0: x_scaled=0
+			else: x_scaled = x / (sqrt(x**2 + y**2)) * max_step * min(1, 13/dist2)
+			if y==0: y_scaled=0
+			else: y_scaled = y / (sqrt(x**2 + y**2)) * max_step * min(1, 13/dist2)
+			away = Position(x_scaled, y_scaled )
+			self.declared = away
 			# self.declared = Position(random.uniform(-max_step, max_step),random.uniform(-max_step, max_step))
 		else:
 			#Target

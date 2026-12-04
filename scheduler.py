@@ -1,19 +1,24 @@
-#todo
-import json
 from defender import Defender_Metric, Defender_Topo
 from attacker import Attacker
 from position import Position
 from world import World
 from message_grid import MessageGrid
-from math import pi, cos, sin
+from math import pi, cos, sin, tau
 import random
 
-with open("setup.json", "r", encoding="utf-8") as file:
-	data = json.load(file)
+import json
+import argparse
+from pathlib import Path
+parser = argparse.ArgumentParser()
+parser.add_argument("--config", default="setup.json", help="Path to simulation configuration")
+args = parser.parse_args()
+config_path = Path(__file__).parent / args.config
+with open(config_path, "r") as f:
+    data = json.load(f)
 
 def spawn_atk(id, world, rng, pad = 5.0):
-	min_radius = data["size"]/2 * 0.80
-	max_radius = data["size"]/2 * 0.95
+	min_radius = data["size"]/2 * 0.8
+	max_radius = data["size"]/2 * 0.9
 	theta = rng.uniform(0, 2 * pi)
 	radius = rng.uniform(min_radius, max_radius)
 	x = world.flag.x + radius * cos(theta)
@@ -21,8 +26,8 @@ def spawn_atk(id, world, rng, pad = 5.0):
 	return Attacker(id, Position(x,y))
 
 def spawn_def(id, world, rng, pad = 5.0, topological = False):
-	min_radius = data["size"]/2 * 0.2
-	max_radius = data["size"]/2 * 0.3
+	min_radius = data["size"]/2 * 0.1
+	max_radius = data["size"]/2 * 0.2
 	theta = rng.uniform(0, 2 * pi)
 	radius = rng.uniform(min_radius, max_radius)
 	x = world.flag.x + radius * cos(theta)
@@ -41,8 +46,8 @@ def scheduler(flag, obstacles, topological = False):
 	defenders = [spawn_def(i, world, rng, topological=topological) for i in range(data["num_defenders"])]
 	dead = []
 	game_over = False
-
-	
+	history_def.append([agent.pos for agent in defenders])
+	history_atk.append([agent.pos for agent in attackers])
 
 	if topological:
 		for i in range(data["max_frames"]):
@@ -53,10 +58,10 @@ def scheduler(flag, obstacles, topological = False):
 				agent.read()
 			for agent in defenders:
 				agent.pull(defenders, world)
-				agent.declareAction(world)
+				agent.declareAction(defenders, world)
 				
 			for agent in attackers:
-				agent.declareAction(defenders, world)
+				agent.declareAction(i, defenders, world)
 			for agent in defenders:
 				agent.move(world)
 				step_def.append(Position(agent.pos.x,agent.pos.y))
@@ -65,7 +70,6 @@ def scheduler(flag, obstacles, topological = False):
 				agent.clear()
 			for agent in attackers:
 				agent.move(world)
-				step_atk.append(Position(agent.pos.x,agent.pos.y))
 				for deff in defenders:
 					if world.distance2(agent.pos, deff.pos) < data["agent_radius"]*data["agent_radius"]:
 						dead.append(agent)
@@ -73,6 +77,7 @@ def scheduler(flag, obstacles, topological = False):
 						agent.pos = Position(-9999,-9999) #graveyard workaround
 				if world.distance2(agent.pos, world.flag) < (data["agent_radius"]+data["flag_radius"])*(data["agent_radius"]+data["flag_radius"]):
 					game_over = True
+				step_atk.append(Position(agent.pos.x,agent.pos.y))
 			#NEED check for game end
 			history_def.append(step_def)
 			history_atk.append(step_atk)
@@ -90,11 +95,11 @@ def scheduler(flag, obstacles, topological = False):
 				agent.messages = []
 			for agent in defenders:
 				agent.read_messages(mess_grid)
-				agent.declareAction(world)
+				agent.declareAction(defenders, world)
 			mess_grid.clear()
 
 			for agent in attackers:
-				agent.declareAction(defenders, world)
+				agent.declareAction(i, defenders, world)
 			for agent in defenders:
 				agent.move(world)
 				agent.enemy_positions = []
@@ -103,7 +108,6 @@ def scheduler(flag, obstacles, topological = False):
 				
 			for agent in attackers:
 				agent.move(world)
-				step_atk.append(Position(agent.pos.x,agent.pos.y))
 				for deff in defenders:
 					if world.distance2(agent.pos, deff.pos) < data["agent_radius"]*data["agent_radius"]:
 						dead.append(agent)
@@ -111,6 +115,7 @@ def scheduler(flag, obstacles, topological = False):
 						agent.pos = Position(-9999,-9999) #graveyard workaround
 				if world.distance2(agent.pos, world.flag) < (data["agent_radius"]+data["flag_radius"])*(data["agent_radius"]+data["flag_radius"]):
 					game_over = True
+				step_atk.append(Position(agent.pos.x,agent.pos.y))
 			#NEED check for game end
 			history_def.append(step_def)
 			history_atk.append(step_atk)
@@ -124,5 +129,3 @@ def printAgents(agents):
 	print("[")
 	print("\n".join(f"  {agent}" for agent in agents))
 	print("]")
-
-	

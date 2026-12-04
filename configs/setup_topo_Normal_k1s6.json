@@ -1,0 +1,26 @@
+{
+    "experiment": "topo_Normal_k1s6",
+    "size": 100,
+    "arena_length": 100,
+    "arena_width": 100,
+    "max_frames": 500,
+    "fps": 10,
+    "flag_position": [
+        50,
+        50
+    ],
+    "flag_radius": 3,
+    "agent_radius": 0.75,
+    "num_defenders": 25,
+    "num_attackers": 50,
+    "def_speed": 2.0,
+    "atk_speed": 2.0,
+    "K": 1,
+    "vision_radius": 20,
+    "seed": 7,
+    "topological": 1,
+    "comm_radius": 25,
+    "Topo_n": 3,
+    "one_for_all": 0,
+    "one_for_all_wait": 120
+}

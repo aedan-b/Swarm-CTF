@@ -1,11 +1,3 @@
-# classes for:
-  # attackers
-  # defenders
-  # how they interact
-  # how they move
-  # each agent's goal
-	 # defend flag
-	 # "touch" flag
 from position import Position
 from heapq import nsmallest
 

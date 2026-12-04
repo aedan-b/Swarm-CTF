@@ -26,14 +26,24 @@ import matplotlib.pyplot as plt  # post-run analysis plots (avg inter-agent dist
 
 # from messaging import Broadcast, Message
 # from positioning import update_position
-import json
+
 import os
+import json
+import argparse
+from pathlib import Path
+parser = argparse.ArgumentParser()
+parser.add_argument("--config", default="setup.json", help="Path to simulation configuration")
+args = parser.parse_args()
+config_path = Path(__file__).parent / args.config
+with open(config_path, "r") as f:
+    data = json.load(f)
 
-def load_config(path=os.path.join(os.path.dirname(__file__), "setup.json")):
-    with open(path, "r", encoding="utf-8") as file:
-        return json.load(file)
 
-config = load_config()
+# def load_config(path=os.path.join(os.path.dirname(__file__), "setup.json")):
+#     with open(path, "r", encoding="utf-8") as file:
+#         return json.load(file)
+
+config = data
 
 ARENA_WIDTH = int(config["arena_width"]) # 100
 ARENA_LENGTH = int(config["arena_length"]) # 100
@@ -351,7 +361,8 @@ def comm_links(d):
 
 def draw_links(screen, th, d):
     """Drawing thin lines between every defender pair that is communicating"""
-    c = blend(th["defender"], th["bg"], 0.5) # fade the line color toward the background so it doesn't overwhelm the agents
+    cc = (255, 255, 0)
+    c = blend(cc, th["bg"], 0.5) # fade the line color toward the background so it doesn't overwhelm the agents
     for i, j in comm_links(d):
         pygame.draw.line(screen, c, to_px(*d[i]), to_px(*d[j]), max(1, SCALE // 5))
 
@@ -443,7 +454,7 @@ def main(result=None):
     """Putting everything together"""
     if result is None:
         result = scheduler(MAP["flag_position"], MAP["obstacles"], TOPOLOGICAL)
-
+    print(f"RUNNING EXPERIMENT: {data['experiment']}")
     defenders_hist, attackers_hist = result # scheduler order here
     D, A = history_to_array(defenders_hist), history_to_array(attackers_hist)
     T = max(len(D), len(A))

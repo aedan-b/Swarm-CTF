@@ -2,15 +2,14 @@ from agent import Agent
 from position import Position
 from math import sqrt
 import json
-# defenders have more "abilities" than you attacker
-# those extra abilities are here
-
-# for the defender, the extension will consist of:
-  # messaging
-  # coordination
-
-with open("setup.json", "r", encoding="utf-8") as file:
-	data = json.load(file)
+import argparse
+from pathlib import Path
+parser = argparse.ArgumentParser()
+parser.add_argument("--config", default="setup.json", help="Path to simulation configuration")
+args = parser.parse_args()
+config_path = Path(__file__).parent / args.config
+with open(config_path, "r") as f:
+    data = json.load(f)
 
 
 class Attacker(Agent):
@@ -23,7 +22,11 @@ class Attacker(Agent):
 	def __repr__(self):
 		return str(self)
 
-	def declareAction(self, deff, world):
+	def declareAction(self, step, deff, world):
+		if data["one_for_all"]:
+			if self.id > 0 and step < data["one_for_all_wait"]:
+				self.declared = Position(0,0)
+				return
 		defender = self.nearest(deff, world, positions=False)[0].pos
 		max_step = data["atk_speed"]/data["fps"]
 
@@ -63,7 +66,3 @@ class Attacker(Agent):
 			my = my / mag * max_step
 
 		self.declared = Position(mx, my)
-
-		# x_scaled = x / (sqrt(x**2 + y**2)) * max_step
-		# y_scaled = y / (sqrt(x**2 + y**2)) * max_step
-		# self.declared = Position(x_scaled,y_scaled)
