@@ -70,6 +70,7 @@ TRAIL_LEN = 40                           # timesteps of fading trail behind each
 DEAD = -9000                             # scheduler parks tagged attackers at (-9999, -9999)
 
 # Color themes (B key cycles through them)
+DEFAULT_THEME = "classic" # used by live playback and export_frame.py
 THEMES = {
     "classic": {"bg": BG_COLOR, "obstacle": OBSTACLE_COLOR, "text": (255, 255, 255),
                 "attacker": ATTACKER_COLOR, "defender": DEFENDER_COLOR, "flag": (255, 255, 255), "hud": (0, 0, 0)},
@@ -78,6 +79,8 @@ THEMES = {
     "light": {"bg": (250, 250, 247), "obstacle": (150, 155, 165), "text": (25, 25, 30),
               "attacker": (210, 50, 45), "defender": (30, 100, 210), "flag": (220, 160, 0), "hud": (232, 232, 228)},
 }
+
+THEME = DEFAULT_THEME # theme live playback starts in (B cycles)
 
 # random number generator
 rng = np.random.default_rng(SEED)
@@ -454,7 +457,7 @@ def main(result=None):
     clock = pygame.time.Clock()
     print(CONTROLS)
 
-    opts = {"trails": True, "rings": False, "links": True, "theme": "classic", "hud": True}
+    opts = {"trails": True, "rings": False, "links": True, "theme": THEME, "hud": True}
     fps = FPS
     t, paused, running = 0, False, True
     while running:
@@ -525,7 +528,9 @@ if __name__ == "__main__":
     ap.add_argument("--map", type=int, choices=sorted(MAPS), help="map number (default: seed in setup.json)")
     ap.add_argument("--mode", choices=["topo", "metric"], help="defender comms (default: 'topological' in setup.json)")
     ap.add_argument("--scale", type=int, help=f"pixels per world unit (default {SCALE}); e.g. 12 for 1200px screenshots")
+    ap.add_argument("--theme", choices=list(THEMES), default=DEFAULT_THEME, help=f"color theme (default {DEFAULT_THEME})")
     args = ap.parse_args()
+    THEME = args.theme
     if args.map:   MAP = MAPS[args.map]; FLAG_POSITION = MAP["flag_position"]
     if args.mode:  TOPOLOGICAL = args.mode == "topo"
     if args.scale: SCALE = args.scale; SCREEN_W, SCREEN_H = ARENA_WIDTH * SCALE, ARENA_LENGTH * SCALE
