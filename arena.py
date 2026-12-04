@@ -22,13 +22,14 @@ import matplotlib.pyplot as plt  # post-run analysis plots (avg inter-agent dist
 # TODO 2. call the information we need from the other files
 #    - messages / broadcasts
 #    - position algorithm
-#    - 
+#    -
 
 # from messaging import Broadcast, Message
 # from positioning import update_position
 import json
+import os
 
-def load_config(path="setup.json"):
+def load_config(path=os.path.join(os.path.dirname(__file__), "setup.json")):
     with open(path, "r", encoding="utf-8") as file:
         return json.load(file)
 
@@ -44,6 +45,7 @@ MAX_TIMESTEPS = int(config["max_frames"])
 FPS = int(config["fps"])
 SEED = int(config["seed"])
 TOPOLOGICAL = bool(config["topological"])
+TOPO_N = int(config["Topo_n"]) # topological neighbor count for comm links
 
 from scheduler_sample import sample # scheduler import
 from scheduler import scheduler
@@ -56,12 +58,26 @@ from scheduler import scheduler
 BG_COLOR = (0, 0, 0)  # black background
 ATTACKER_COLOR = (255, 0, 0)  # red attackers
 DEFENDER_COLOR = (0, 0, 255)  # blue defenders
-AGENT_RADIUS = 0.5
+AGENT_RADIUS = float(config["agent_radius"]) # same value the scheduler uses for tagging
 SCALE = 8 # pixels per world unit
 SCREEN_W, SCREEN_H = ARENA_WIDTH * SCALE, ARENA_LENGTH * SCALE
 FLAG_RADIUS = float(config["flag_radius"])
-AGENT_RADIUS = 0.75                      # world units
+DRAW_AGENT_RADIUS = 0.9                  # world units, drawn slightly larger so agents read on slides
 OBSTACLE_COLOR = (90, 90, 90)
+HUD_H = 76 # pixels of status bar above the arena
+VISION_RADIUS = float(config["vision_radius"])
+TRAIL_LEN = 40                           # timesteps of fading trail behind each agent
+DEAD = -9000                             # scheduler parks tagged attackers at (-9999, -9999)
+
+# Color themes (B key cycles through them)
+THEMES = {
+    "classic": {"bg": BG_COLOR, "obstacle": OBSTACLE_COLOR, "text": (255, 255, 255),
+                "attacker": ATTACKER_COLOR, "defender": DEFENDER_COLOR, "flag": (255, 255, 255), "hud": (0, 0, 0)},
+    "dark":  {"bg": (18, 20, 26),    "obstacle": (70, 74, 84),    "text": (235, 235, 235),
+              "attacker": (235, 80, 70), "defender": (70, 150, 255), "flag": (255, 210, 60), "hud": (30, 33, 42)},
+    "light": {"bg": (250, 250, 247), "obstacle": (150, 155, 165), "text": (25, 25, 30),
+              "attacker": (210, 50, 45), "defender": (30, 100, 210), "flag": (220, 160, 0), "hud": (232, 232, 228)},
+}
 
 # random number generator
 rng = np.random.default_rng(SEED)
@@ -154,19 +170,19 @@ MAPS = {
             {"type": "rectangle", "rect": (30, 18, 65, 3)},
             {"type": "rectangle", "rect": (30, 79, 65, 3)},
             {"type": "rectangle", "rect": (92, 18, 3, 64)},
-    
+
             # Interior walls form branching corridors around the central passage
             {"type": "rectangle", "rect": (46, 21, 3, 21)},
             {"type": "rectangle", "rect": (46, 58, 3, 21)},
             {"type": "rectangle", "rect": (64, 21, 3, 15)},
             {"type": "rectangle", "rect": (64, 64, 3, 15)},
-    
+
             # Upper and lower partitions, leaving openings to connect corridors
             {"type": "rectangle", "rect": (49, 36, 15, 3)},
             {"type": "rectangle", "rect": (67, 36, 22, 3)},
             {"type": "rectangle", "rect": (49, 61, 15, 3)},
             {"type": "rectangle", "rect": (67, 61, 22, 3)},
-    
+
             # Short inner partitions create turns without blocking the route to the flag
             {"type": "rectangle", "rect": (79, 39, 3, 9)},
             {"type": "rectangle", "rect": (79, 52, 3, 6)},
@@ -201,7 +217,7 @@ MAPS = {
             {"type": "rectangle", "rect": (5, 93, 90, 2)},
             {"type": "rectangle", "rect": (5, 5, 2, 90)},
             {"type": "rectangle", "rect": (93, 5, 2, 90)},
-    
+
             # Vertical walls
             {"type": "rectangle", "rect": (20, 5, 2, 38)},
             {"type": "rectangle", "rect": (20, 57, 2, 38)},
@@ -213,7 +229,7 @@ MAPS = {
             {"type": "rectangle", "rect": (65, 43, 2, 52)},
             {"type": "rectangle", "rect": (80, 5, 2, 38)},
             {"type": "rectangle", "rect": (80, 57, 2, 38)},
-    
+
             # Horizontal walls
             {"type": "rectangle", "rect": (5, 20, 30, 2)},
             {"type": "rectangle", "rect": (49, 20, 31, 2)},
@@ -239,20 +255,20 @@ MAPS = {
             {"type": "circle", "center": (15, 48), "radius": 9},
             {"type": "circle", "center": (25, 43), "radius": 13},
             {"type": "circle", "center": (34, 51), "radius": 8},
-    
+
             # Northern mountain
             {"type": "rectangle", "rect": (42, 8, 28, 17)},
             {"type": "circle", "center": (48, 12), "radius": 8},
             {"type": "circle", "center": (58, 8), "radius": 12},
             {"type": "circle", "center": (68, 15), "radius": 8},
-    
+
             # Southern mountain
             {"type": "rectangle", "rect": (37, 76, 33, 16)},
             {"type": "circle", "center": (43, 76), "radius": 8},
             {"type": "circle", "center": (54, 72), "radius": 12},
             {"type": "circle", "center": (65, 78), "radius": 9},
         ],
-    },    
+    },
 }
 
 MAP = MAPS[SEED]
@@ -263,7 +279,7 @@ FLAG_POSITION = MAP["flag_position"]
 #    - spawn in agents (distribution?)
 #    - spawn in obstacles
 #    - spawn in flag zone
-#    - 
+#    -
 
 
 def to_px(x, y):
@@ -277,76 +293,199 @@ def history_to_array(hist):
     return np.array([[(p.x, p.y) for p in step] for step in hist], dtype=float).reshape(len(hist), -1, 2)
 
 def first_capture(A):
-    """First timestep any attacker catches the flag (i.e. is inside the flag radius)"""
+    """First timestep any attacker catches the flag (i.e. touches the flag radius, same test as the scheduler)"""
     if A.shape[1] == 0:
         return None # i.e. no attacker caught a flag
-    inside = np.linalg.norm(A - np.array(FLAG_POSITION), axis=2) < FLAG_RADIUS # (T,N)
+    inside = np.linalg.norm(A - np.array(FLAG_POSITION), axis=2) < FLAG_RADIUS + AGENT_RADIUS # (T,N)
     hits = np.where(inside.any(axis=1))[0]
     return int(hits[0]) if len(hits) else None # return the first capture if a flag was caught
 
-def draw_obstacles(screen):
+def tag_events(A):
+    """For each attacker that gets tagged: (timestep it died, last live position). Used to draw X markers."""
+    events = []
+    for i in range(A.shape[1]):
+        dead_steps = np.where(A[:, i, 0] < DEAD)[0]
+        if len(dead_steps):
+            t = int(dead_steps[0])
+            events.append((t, A[max(t - 1, 0), i]))
+    return events
+
+def blend(c, bg, k):
+    """Mix colour c toward background bg; k=1 is full colour, k=0 is background (cheap alpha fade)."""
+    return tuple(int(bg[j] + (c[j] - bg[j]) * k) for j in range(3))
+
+def draw_obstacles(screen, th):
     """Draw circle and rectangle obstacles"""
     for ob in MAP["obstacles"]:
         if ob["type"] == "circle":
-            pygame.draw.circle(screen, OBSTACLE_COLOR, to_px(*ob["center"]), ob["radius"] * SCALE)
+            pygame.draw.circle(screen, th["obstacle"], to_px(*ob["center"]), ob["radius"] * SCALE)
         elif ob["type"] == "rectangle":
             x, y, w, h = ob["rect"]
-            pygame.draw.rect(screen, OBSTACLE_COLOR, (x * SCALE, y * SCALE, w * SCALE, h * SCALE))
+            pygame.draw.rect(screen, th["obstacle"], (x * SCALE, y * SCALE, w * SCALE, h * SCALE))
 
-def draw_comm_radius(screen, agents):
-    """Draw communication radius for each agent"""
+def draw_comm_radius(screen, th, agents, radius):
+    """Draw a faint range ring for each agent (comm radius in metric mode, vision radius in topological)"""
+    layer = pygame.Surface(screen.get_size(), pygame.SRCALPHA) # draw on a transparent layer so overlapping rings don't get darker
     for x, y in agents:
-        pygame.draw.circle(screen, (255, 255, 0), to_px(x, y), COMMUNICATION_RANGE * SCALE, width=1)
-        
-def draw_frame(screen, font, t, T, attackers, defenders, captured):
-    """Drawing the arena with agents"""
-    screen.fill(BG_COLOR)
-    draw_obstacles(screen)
-    if not TOPOLOGICAL:
-        draw_comm_radius(screen, attackers)
-        draw_comm_radius(screen, defenders)
-    pygame.draw.circle(screen, (255, 255, 255), to_px(*FLAG_POSITION), FLAG_RADIUS * SCALE, width=2)
-    for x, y in attackers:
-        pygame.draw.circle(screen, ATTACKER_COLOR, to_px(x, y), AGENT_RADIUS * SCALE)
-    for x, y in defenders:
-        pygame.draw.circle(screen, DEFENDER_COLOR, to_px(x, y), AGENT_RADIUS * SCALE)
-    screen.blit(font.render(f"Step: {t}/{T - 1} MAP: {MAP['name']}", True, (255, 255, 255)), (10, 10))
-    screen.blit(font.render(f"Flag Captured: {captured}", True, (255, 255, 255)), (10, 30))
+        pygame.draw.circle(layer, th["defender"], to_px(x, y), radius * SCALE)
+    layer.set_alpha(30) # 0=transparent, 255=opaque
+    screen.blit(layer, (0, 0))
+
+def comm_links(d):
+    """Pairs (i, j) of defenders that share information (i.e. are within comm range of each other)."""
+    n = len(d)
+    if n < 2:
+        return set()
+    dist = np.linalg.norm(d[:, None] - d[None, :], axis=2) # (n,n) distance matrix from defender i to j
+    links = set()
+    for i in range(n):
+        if TOPOLOGICAL:
+            nbrs = np.argsort(dist[i])[1:TOPO_N + 1] # nearest neighbors, skip self
+        else:
+            nbrs = np.where((dist[i] <= COMMUNICATION_RANGE) & (np.arange(n) != i))[0] # all within comm range, skip self
+        links |= {tuple(sorted((i, int(j)))) for j in nbrs} # storing as sorted tuple avoids duplicates (i,j) and (j,i)
+    return links
+
+def draw_links(screen, th, d):
+    """Drawing thin lines between every defender pair that is communicating"""
+    c = blend(th["defender"], th["bg"], 0.5) # fade the line color toward the background so it doesn't overwhelm the agents
+    for i, j in comm_links(d):
+        pygame.draw.line(screen, c, to_px(*d[i]), to_px(*d[j]), max(1, SCALE // 5))
+
+def draw_legend(screen, font, th, x, y):
+    items = [("attacker", th["attacker"], "dot"), ("defender", th["defender"], "dot"), ("flag", th["flag"], "ring"), ("tagged", th["attacker"], "x"), ("comm link", th["defender"], "line")]
+    for label, c, kind in items:
+        cx, cy = x + 8, y + 10
+        if kind == "dot": pygame.draw.circle(screen, c, (cx, cy), 6)
+        if kind == "ring": pygame.draw.circle(screen, c, (cx, cy), 7, 2)
+        if kind == "x":
+            pygame.draw.line(screen, c, (cx - 5, cy - 5), (cx + 5, cy + 5), 2)
+            pygame.draw.line(screen, c, (cx - 5, cy + 5), (cx + 5, cy - 5), 2)
+        if kind == "line": pygame.draw.line(screen, c, (cx - 8, cy), (cx + 8, cy), 2)
+        img = font.render(label, True, th["text"])
+        screen.blit(img, (x + 20, y))
+        x += 30 + img.get_width()
+
+def draw_trails(screen, th, H, t, color):
+    """Fading polyline behind every agent over the last TRAIL_LEN steps (the 'pheromone' trace)."""
+    t0 = max(0, t - TRAIL_LEN)
+    for k in range(t0, t):
+        fade = 0.15 + 0.85 * (k - t0 + 1) / max(t - t0, 1)
+        c = blend(color, th["bg"], fade * 0.8)
+        for (x1, y1), (x2, y2) in zip(H[k], H[k + 1]):
+            if x1 < DEAD or x2 < DEAD:
+                continue
+            pygame.draw.line(screen, c, to_px(x1, y1), to_px(x2, y2), max(1, SCALE // 4))
+
+def draw_agents(screen, th, pts, color):
+    """Draw every live agent as a dot (tagged attackers are parked off-screen and skipped)"""
+    r = max(2, int(DRAW_AGENT_RADIUS * SCALE))
+    for x, y in pts:
+        if x < DEAD:
+            continue
+        pygame.draw.circle(screen, color, to_px(x, y), r)
+        pygame.draw.circle(screen, th["bg"], to_px(x, y), r, width=1)  # thin outline separates overlapping agents
+
+def draw_tags(screen, th, events, t):
+    """X where each attacker was tagged."""
+    s = max(3, int(1.1 * SCALE))
+    for t_dead, (x, y) in events:
+        if t >= t_dead:
+            cx, cy = to_px(x, y)
+            pygame.draw.line(screen, th["attacker"], (cx - s, cy - s), (cx + s, cy + s), 2)
+            pygame.draw.line(screen, th["attacker"], (cx - s, cy + s), (cx + s, cy - s), 2)
+
+def draw_frame(screen, font, t, T, attackers, defenders, captured, A, D, events, opts):
+    """Drawing the arena with agents (A, D are the full histories, needed for trails)"""
+    th = THEMES[opts["theme"]]
+    screen.fill(th["hud"])
+    arena = screen.subsurface((0, HUD_H, SCREEN_W, SCREEN_H)) # arena sits below the HUD bar so text never covers obstacles/agents
+    arena.fill(th["bg"])
+    draw_obstacles(arena, th)
+    if opts["rings"]:
+        draw_comm_radius(arena, th, defenders, VISION_RADIUS if TOPOLOGICAL else COMMUNICATION_RANGE)
+    if opts["links"]:
+        draw_links(arena, th, defenders)
+    flag_color = th["attacker"] if captured else th["flag"]
+    pygame.draw.circle(arena, blend(flag_color, th["bg"], 0.25), to_px(*FLAG_POSITION), FLAG_RADIUS * SCALE)
+    pygame.draw.circle(arena, flag_color, to_px(*FLAG_POSITION), FLAG_RADIUS * SCALE, width=max(2, SCALE // 3))
+    if opts["trails"]:
+        if len(A): draw_trails(arena, th, A, min(t, len(A) - 1), th["attacker"])
+        if len(D): draw_trails(arena, th, D, min(t, len(D) - 1), th["defender"])
+    draw_tags(arena, th, events, t)
+    draw_agents(arena, th, defenders, th["defender"])
+    draw_agents(arena, th, attackers, th["attacker"])
+    if opts["hud"]:
+        alive = int((attackers[:, 0] > DEAD).sum()) if len(attackers) else 0
+        mode = "topological" if TOPOLOGICAL else "metric"
+        status = "FLAG CAPTURED" if captured else ("defended" if t >= T - 1 else "")
+        screen.blit(font.render(f"{MAP['name']}  |  {mode}  |  step {t}/{T - 1}", True, th["text"]), (10, 12))
+        img = font.render(f"attackers {alive}/{A.shape[1]}   defenders {len(defenders)}   {status}", True, th["attacker"] if captured else th["text"])
+        screen.blit(img, (screen.get_width() - img.get_width() - 10, 12))
+        draw_legend(screen, font, th, 10, 16 + font.get_height())
     pygame.display.flip()
-        
+
+def save_screenshot(screen, t):
+    out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "screenshots")
+    os.makedirs(out_dir, exist_ok=True)
+    mode = "topo" if TOPOLOGICAL else "metric"
+    path = os.path.join(out_dir, f"{MAP['name'].lower().replace(' ', '_')}_{mode}_t{t:04d}.png")
+    pygame.image.save(screen, path)
+    print("saved", path)
+
+CONTROLS = """controls: SPACE pause | LEFT/RIGHT step (hold SHIFT for x10) | R restart | END last frame
+          S screenshot | T trails | C range rings | L comm links | B light/dark theme | H hide HUD | +/- speed | ESC quit"""
+
 def main(result=None):
     """Putting everything together"""
     if result is None:
         result = scheduler(MAP["flag_position"], MAP["obstacles"], TOPOLOGICAL)
-        
+
     defenders_hist, attackers_hist = result # scheduler order here
     D, A = history_to_array(defenders_hist), history_to_array(attackers_hist)
     T = max(len(D), len(A))
     capture_t = first_capture(A)
+    events = tag_events(A)
 
     pygame.init()
-    screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
+    screen = pygame.display.set_mode((SCREEN_W, SCREEN_H + HUD_H))
     pygame.display.set_caption("Swarm Arena Playback")
-    font = pygame.font.SysFont(None, 24)
+    font = pygame.font.SysFont("segoeui,helvetica,arial", 20)
     clock = pygame.time.Clock()
+    print(CONTROLS)
 
+    opts = {"trails": True, "rings": False, "links": True, "theme": "classic", "hud": True}
+    fps = FPS
     t, paused, running = 0, False, True
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False # stop playback
             elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_SPACE: paused = not paused
-                elif event.key == pygame.K_RIGHT: t = min(t + 1, T - 1)
-                elif event.key == pygame.K_LEFT:  t = max(t - 1, 0)
+                jump = 10 if event.mod & pygame.KMOD_SHIFT else 1
+                if event.key == pygame.K_ESCAPE:  running = False
+                elif event.key == pygame.K_SPACE: paused = not paused
+                elif event.key == pygame.K_RIGHT: t = min(t + jump, T - 1)
+                elif event.key == pygame.K_LEFT:  t = max(t - jump, 0)
                 elif event.key == pygame.K_r:     t = 0
+                elif event.key == pygame.K_END:   t = T - 1
+                elif event.key == pygame.K_s:     save_screenshot(screen, t)
+                elif event.key == pygame.K_t:     opts["trails"] = not opts["trails"]
+                elif event.key == pygame.K_c:     opts["rings"] = not opts["rings"]
+                elif event.key == pygame.K_l:     opts["links"] = not opts["links"]
+                elif event.key == pygame.K_h:     opts["hud"] = not opts["hud"]
+                elif event.key == pygame.K_b:
+                    names = list(THEMES) # cycle through the theme names
+                    opts["theme"] = names[(names.index(opts["theme"]) + 1) % len(names)]
+                elif event.key in (pygame.K_PLUS, pygame.K_EQUALS, pygame.K_KP_PLUS): fps = min(fps * 2, 240)
+                elif event.key in (pygame.K_MINUS, pygame.K_KP_MINUS): fps = max(fps // 2, 1)
         a = A[min(t, len(A) - 1)] if len(A) else np.empty((0, 2))
         d = D[min(t, len(D) - 1)] if len(D) else np.empty((0, 2))
         captured = capture_t is not None and t >= capture_t
-        draw_frame(screen, font, t, T, a, d, captured) # drawing
+        draw_frame(screen, font, t, T, a, d, captured, A, D, events, opts) # drawing
         if not paused:
             t = min(t + 1, T - 1)
-        clock.tick(FPS)
+        clock.tick(fps)
     pygame.quit()
 
 #---------------------------------------------------------------------------------------------------------
@@ -360,7 +499,7 @@ def main(result=None):
 
 #---------------------------------------------------------------------------------------------------------
 
-    
+
 # TODO 7. store data in structure
 #    - positional data
 #    - messaging data
@@ -381,4 +520,13 @@ def main(result=None):
 #---------------------------------------------------------------------------------------------------------
 
 if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(description="Swarm CTF arena playback")
+    ap.add_argument("--map", type=int, choices=sorted(MAPS), help="map number (default: seed in setup.json)")
+    ap.add_argument("--mode", choices=["topo", "metric"], help="defender comms (default: 'topological' in setup.json)")
+    ap.add_argument("--scale", type=int, help=f"pixels per world unit (default {SCALE}); e.g. 12 for 1200px screenshots")
+    args = ap.parse_args()
+    if args.map:   MAP = MAPS[args.map]; FLAG_POSITION = MAP["flag_position"]
+    if args.mode:  TOPOLOGICAL = args.mode == "topo"
+    if args.scale: SCALE = args.scale; SCREEN_W, SCREEN_H = ARENA_WIDTH * SCALE, ARENA_LENGTH * SCALE
     main()
