@@ -3,9 +3,6 @@ from position import Position
 from math import sqrt, hypot
 import copy
 
-# defenders have more "abilities" than you attacker
-# those extra abilities are here
-
 import json
 import argparse
 from pathlib import Path
@@ -23,7 +20,6 @@ class Defender(Agent):
 		super().__init__(id, position)
 
 	def __str__(self):
-		# return f"Agent {self.id}: Def | Pos: ({self.position.x:.2f}, {self.position.y:.2f}) | Declared: ({self.declared_action.x:.2f}, {self.declared_action.y:.2f})"
 		return (
 				f"Def Agent {self.id:<3}|  "
 				f"Pos: ({self.pos.x:>6.2f}, {self.pos.y:>6.2f})  |  "
@@ -33,12 +29,17 @@ class Defender(Agent):
 	def __repr__(self):
 		return str(self)
 
+	#returns a movement vector pointed directly at the threat
+	#not currently in use
 	def declareChase(self, target, world, max_step = data["def_speed"]/data["fps"]):
 		x,y = target.x-self.pos.x, target.y-self.pos.y
 		x_scaled = x / (sqrt(x**2 + y**2)) * max_step
 		y_scaled = y / (sqrt(x**2 + y**2)) * max_step
-		self.declared = Position(x_scaled,y_scaled)
+		return Position(x_scaled,y_scaled)
 
+	#attepts to find a point were the defender could intercept the attacker (assuming the attacker moves straight at the flag)
+	#capped at time horizon
+	#returns a movement vector toward intercept point or time horizon point
 	def declareIntercept(self, target, world,	max_step=data["def_speed"] / data["fps"]):
 		ax, ay = target.x, target.y
 		fx, fy = world.flag.x, world.flag.y
@@ -105,7 +106,6 @@ class Defender_Topo(Defender):
 			self.pos = enemy_pos
 			self.lifetime = lifetime
 		def __str__(self):
-			# return f"Agent {self.id}: Def | Pos: ({self.position.x:.2f}, {self.position.y:.2f}) | Declared: ({self.declared_action.x:.2f}, {self.declared_action.y:.2f})"
 			return (
 					f"Agents {', '.join(map(str, self.sendhist))}|  "
 					f"Pos: ({self.pos.x:>6.2f}, {self.pos.y:>6.2f})  |  "
@@ -114,18 +114,22 @@ class Defender_Topo(Defender):
 		def __repr__(self):
 			return str(self)
 
+	# similar to message but handles defenders claiming attackers
 	class Claim:
 		def __init__(self, attacker_id, defender_id, sendhist, lifetime=0):
 			self.attacker_id = attacker_id
 			self.defender_id = defender_id
 			self.sendhist = sendhist
 			self.lifetime = lifetime
-		
+
+	# look for attackers in vision range
 	def sense(self, attackers, world):
 		for atk in attackers:
 			if world.can_see(self.pos, atk.pos):
 				self.known_threats.append(self.Message(atk.id, [self.id], atk.pos))
 
+	# checks if it is possible for the defender to intercept the attacker before they reach the flag
+	# safety margin 10%
 	def can_intercept(self, target, world):
 		ax, ay = target.pos.x, target.pos.y
 		fx, fy = world.flag.x, world.flag.y
@@ -161,6 +165,8 @@ class Defender_Topo(Defender):
 
 		return False
 
+	# Weighted target priority
+	# Targets near the flag and near the defender have a higher priority
 	def target_priority(self, threat, world):
 		defender_dist = sqrt(world.distance2(self.pos, threat.pos))
 		flag_dist = world.distance_to_flag(threat.pos)
@@ -174,7 +180,7 @@ class Defender_Topo(Defender):
 
 	def declareAction(self, deff, world):
 		max_step = data["def_speed"]/data["fps"]
-		#random
+		# no known attackers, nudges defender away from close allies
 		if not self.known_threats:
 			ally_near = self.nearest(deff, world, 2, positions=False)[1]
 			x,y = self.pos.x-ally_near.pos.x, self.pos.y-ally_near.pos.y
@@ -187,7 +193,7 @@ class Defender_Topo(Defender):
 			self.declared = away
 			# self.declared = Position(random.uniform(-max_step, max_step),random.uniform(-max_step, max_step))
 		else:
-			# Sort attackers by distance
+			# Sort attackers by distance. Only reachable attackers are on this list
 			threats = sorted(
 				[
 					t for t in self.known_threats
@@ -195,6 +201,7 @@ class Defender_Topo(Defender):
 				],
 				key=lambda t: self.target_priority(t, world)
 			)
+			# Defender only knows about threats they can't reach -> move towards flag
 			if not threats:
 				x,y = world.flag.x-self.pos.x, world.flag.y-self.pos.y
 				dist2 = world.distance2(self.pos, world.flag)
@@ -205,14 +212,9 @@ class Defender_Topo(Defender):
 				toward_flag = Position(x_scaled, y_scaled )
 				self.declared = toward_flag
 				return
-			# threats = sorted(
-			# 	self.known_threats,
-			# 	key=lambda t: world.distance2(self.pos, t.pos)
-			# )
-			# Find first unclaimed attacker
 			target = None
 			for threat in threats:
-				if threat.id not in self.target_claims:
+				if threat.id not in self.target_claims: #grab an unclaimed attacker
 						target = threat
 						self.target_claims[threat.id] = self.Claim(
 							threat.id,
@@ -221,7 +223,7 @@ class Defender_Topo(Defender):
 							0
 						)
 						break
-			if target is None:
+			if target is None: #or if none unclaimed grab highest priority
 				target = threats[0]
 			#Manuver
 			self.declared = self.declareIntercept(target.pos, world)
@@ -231,7 +233,7 @@ class Defender_Topo(Defender):
 			self.known_threats.extend(self.inbox)
 			self.inbox = []
 
-	def pull(self, deff, world):
+	def pull(self, deff, world): #broadcast equivalent, also pulls claims
 		existing_ids = {t.id for t in self.incoming_inbox}
 		for neighbor in self.nearest(deff, world, data["Topo_n"]+1, False): #pull from closest neighbors
 			if neighbor.id == self.id:
