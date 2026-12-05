@@ -94,7 +94,6 @@ def scheduler(flag, obstacles, topological = False):
 				agent.declareAction(i, defenders, world)
 			for agent in defenders:
 				agent.move(world)
-				agent.enemy_positions = []
 				agent.known_threats = []
 				step_def.append(Position(agent.pos.x,agent.pos.y))
 				# agent.clear()

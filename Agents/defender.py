@@ -9,25 +9,38 @@ class Defender(Agent):
 	def __init__(self, id, position):
 		self.messages = []
 		self.known_threats = []
-		self.enemy_positions = []
 		self.target_claims = {}
+		self.inbox = []
+		self.incoming_inbox = []
+		self.declared = Position(0,0)
 		super().__init__(id, position)
 
 	def __str__(self):
 		return (
 				f"Def Agent {self.id:<3}|  "
 				f"Pos: ({self.pos.x:>6.2f}, {self.pos.y:>6.2f})  |  "
-				f"Declared: ({self.declared.x:>6.2f}, {self.declared.y:>6.2f})"
+				f"Declared: ({self.declared.x:>6.2f}, {self.declared.y:>6.2f})" # type: ignore
 		  )
 
 	def __repr__(self):
 		return str(self)
 
+	def pull(self, deff, world):
+		print("\033[41mUnimplemented pull was called\033[00m")
+
+	def read(self):
+		print("\033[41mUnimplemented read was called\033[00m")
+
+	def broadcast_messages(self, message_grid):
+		print("\033[41mUnimplemented broadcast_messages was called\033[00m")
+
+	def read_messages(self, message_grid):
+		print("\033[41mUnimplemented read_messages was called\033[00m")
+
 	# look for attackers in vision range
 	def sense(self, attackers, world):
 		for atk in attackers:
 			if world.can_see(self.pos, atk.pos):
-				self.enemy_positions.append(atk.pos)
 				self.known_threats.append(Message(atk.id, [self.id], atk.pos))
 
 	#returns a movement vector pointed directly at the threat
@@ -41,7 +54,7 @@ class Defender(Agent):
 	#attepts to find a point were the defender could intercept the attacker (assuming the attacker moves straight at the flag)
 	#capped at time horizon
 	#returns a movement vector toward intercept point or time horizon point
-	def declareIntercept(self, target, world,	max_step=data["def_speed"] / data["fps"]):
+	def declareIntercept(self, target, world, max_step=data["def_speed"] / data["fps"]):
 		ax, ay = target.x, target.y
 		fx, fy = world.flag.x, world.flag.y
 		dx,dy = fx-ax, fy-ay
@@ -144,6 +157,7 @@ class Defender(Agent):
 			w_f * flag_dist / L
 		)
 
+
 	def declareAction(self, deff, world):
 		max_step = data["def_speed"]/data["fps"]
 		# no known attackers, nudges defender away from close allies
@@ -196,6 +210,5 @@ class Defender(Agent):
 
 	def clear(self):
 		self.known_threats = []
-		self.enemy_positions = []
 		self.target_claims = {}
 	
