@@ -22,6 +22,9 @@ def play_sim(path, filename):
         player(histories)
 
 
+def run_set():
+    
+    
 #you can either run form command line
 #python3 Save_Sim.py --config configs/setup_metric_Normal_k0s0.json
 #or turn on RUNLOOP and save all sims
@@ -40,6 +43,7 @@ if RUNLOOP:
                         save_sim("simulations/metric/"+name)
                     else:
                         save_sim("simulations/topo/"+name)
+
 else:
     if not topo:
         if save: save_sim("simulations/metric/"+filename)

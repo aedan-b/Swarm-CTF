@@ -14,10 +14,9 @@
 	"atk_speed": 2.0,
 	"K": 3,
 	"vision_radius": 20,
-	"seed": 1,
-	"topological": 0,
+	"topological": 1,
 	"comm_radius": 25,
-	"Topo_n": 3,
-	"one_for_all": 0,
-	"one_for_all_wait":120
+	"Topo_n": 4,
+	"one_for_all": [0,120],
+	"seed": 1
 }

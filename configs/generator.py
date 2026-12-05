@@ -14,7 +14,7 @@ for s in range(10):
         if comms == "metric_": data["topological"] = 0
         else: data["topological"] = 1
         for mode in ["OFA_", "Normal_"]:
-            if mode == "OFA_": data["one_for_all"] = 1
+            if mode == "OFA_": data["one_for_all"][0] = 1
             else: data["one_for_all"] = 0
             for k in range(5):
                 data["K"] = k
