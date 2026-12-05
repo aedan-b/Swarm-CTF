@@ -63,7 +63,7 @@ def scheduler(flag, obstacles, topological = False):
 			for agent in attackers:
 				agent.move(world)
 				for deff in defenders:
-					if world.distance2(agent.pos, deff.pos) < data["agent_radius"]*data["agent_radius"]:
+					if world.distance2(agent.pos, deff.pos) < 4*data["agent_radius"]*data["agent_radius"]:
 						dead.append(agent)
 						if len(dead) == len(attackers): game_over = True
 						agent.pos = Position(-9999,-9999) #graveyard workaround
@@ -102,7 +102,7 @@ def scheduler(flag, obstacles, topological = False):
 			for agent in attackers:
 				agent.move(world)
 				for deff in defenders:
-					if world.distance2(agent.pos, deff.pos) < data["agent_radius"]*data["agent_radius"]:
+					if world.distance2(agent.pos, deff.pos) < 4*data["agent_radius"]*data["agent_radius"]:
 						dead.append(agent)
 						if len(dead) == len(attackers): game_over = True
 						agent.pos = Position(-9999,-9999) #graveyard workaround

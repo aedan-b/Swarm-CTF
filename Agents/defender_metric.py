@@ -32,7 +32,7 @@ class Defender_Metric(Defender):
 					)
 		)
 
-		if self.id == 0: print(self.target_claims)
+		# if self.id == 0: print(self.target_claims)
 		for attacker_id, claim in self.target_claims.items():
 			if (self.id not in claim.sendhist or len(claim.sendhist) == 1) and claim.lifetime < data["K"]:
 				# print("or here")

@@ -32,7 +32,7 @@ class Defender(Agent):
 
 	#returns a movement vector pointed directly at the threat
 	#not currently in use
-	def declareChase(self, target, world, max_step = data["def_speed"]/data["fps"]):
+	def declareChase(self, target, max_step = data["def_speed"]/data["fps"]):
 		x,y = target.x-self.pos.x, target.y-self.pos.y
 		x_scaled = x / (sqrt(x**2 + y**2)) * max_step
 		y_scaled = y / (sqrt(x**2 + y**2)) * max_step
@@ -70,7 +70,7 @@ class Defender(Agent):
 			dist = hypot(px - cx, py - cy)
 
 			# Can defender reach this position by time t?
-			if dist <= data["def_speed"] * t:
+			if dist <= data["def_speed"] * t + data["agent_radius"]/2:
 				intercept = Position(px, py)
 				break
 		
@@ -86,7 +86,7 @@ class Defender(Agent):
 		if distance == 0:
 			return Position(0, 0)
 
-		step = min(max_step, distance)
+		step = min(max_step, distance + data["agent_radius"]/2)
 
 		move_x = move_x / distance * step
 		move_y = move_y / distance * step
@@ -143,9 +143,6 @@ class Defender(Agent):
 			w_d * defender_dist / L +
 			w_f * flag_dist / L
 		)
-
-
-
 
 	def declareAction(self, deff, world):
 		max_step = data["def_speed"]/data["fps"]
