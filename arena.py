@@ -48,7 +48,7 @@ TOPOLOGICAL = bool(config["topological"]) # how defenders communicate (metric vs
 TOPO_N = int(config["Topo_n"]) # how many nearest neighbors each defender communicates with in topological mode
 K = float(config["K"]) # max number of times a message can be passed until it's dropped/expires; i.e. relay...
 
-from scheduler_sample import sample # scheduler import
+from testing.scheduler_sample import sample # scheduler import
 from scheduler import scheduler
 
 #---------------------------------------------------------------------------------------------------------
