@@ -26,16 +26,14 @@ import matplotlib.pyplot as plt  # post-run analysis plots (avg inter-agent dist
 
 # from messaging import Broadcast, Message
 # from positioning import update_position
-
+import json
 import os
-from loader import data
 
+def load_config(path=os.path.join(os.path.dirname(__file__), "setup.json")):
+    with open(path, "r", encoding="utf-8") as file:
+        return json.load(file)
 
-# def load_config(path=os.path.join(os.path.dirname(__file__), "setup.json")):
-#     with open(path, "r", encoding="utf-8") as file:
-#         return json.load(file)
-
-config = data
+config = load_config()
 
 ARENA_WIDTH = int(config["arena_width"]) # 100
 ARENA_LENGTH = int(config["arena_length"]) # 100
@@ -46,10 +44,11 @@ COMMUNICATION_RANGE = float(config["comm_radius"])
 MAX_TIMESTEPS = int(config["max_frames"])
 FPS = int(config["fps"])
 SEED = int(config["seed"])
-TOPOLOGICAL = bool(config["topological"])
-TOPO_N = int(config["Topo_n"]) # topological neighbor count for comm links
+TOPOLOGICAL = bool(config["topological"]) # how defenders communicate (metric vs topological)
+TOPO_N = int(config["Topo_n"]) # how many nearest neighbors each defender communicates with in topological mode
+K = float(config["K"]) # max number of times a message can be passed until it's dropped/expires; i.e. relay...
 
-from testing.scheduler_sample import sample # scheduler import
+from scheduler_sample import sample # scheduler import
 from scheduler import scheduler
 
 #---------------------------------------------------------------------------------------------------------
@@ -353,8 +352,7 @@ def comm_links(d):
 
 def draw_links(screen, th, d):
     """Drawing thin lines between every defender pair that is communicating"""
-    cc = (255, 255, 0)
-    c = blend(cc, th["bg"], 0.5) # fade the line color toward the background so it doesn't overwhelm the agents
+    c = blend(th["defender"], th["bg"], 0.5) # fade the line color toward the background so it doesn't overwhelm the agents
     for i, j in comm_links(d):
         pygame.draw.line(screen, c, to_px(*d[i]), to_px(*d[j]), max(1, SCALE // 5))
 
@@ -425,7 +423,7 @@ def draw_frame(screen, font, t, T, attackers, defenders, captured, A, D, events,
         alive = int((attackers[:, 0] > DEAD).sum()) if len(attackers) else 0
         mode = "topological" if TOPOLOGICAL else "metric"
         status = "FLAG CAPTURED" if captured else ("defended" if t >= T - 1 else "")
-        screen.blit(font.render(f"{MAP['name']}  |  {mode}  |  step {t}/{T - 1}", True, th["text"]), (10, 12))
+        screen.blit(font.render(f"{MAP['name']}  |  {mode}  | K={K:g} | step {t}/{T - 1}", True, th["text"]), (10, 12))
         img = font.render(f"attackers {alive}/{A.shape[1]}   defenders {len(defenders)}   {status}", True, th["attacker"] if captured else th["text"])
         screen.blit(img, (screen.get_width() - img.get_width() - 10, 12))
         draw_legend(screen, font, th, 10, 16 + font.get_height())
@@ -446,7 +444,7 @@ def main(result=None):
     """Putting everything together"""
     if result is None:
         result = scheduler(MAP["flag_position"], MAP["obstacles"], TOPOLOGICAL)
-    print(f"RUNNING EXPERIMENT: {data['experiment']}")
+
     defenders_hist, attackers_hist = result # scheduler order here
     D, A = history_to_array(defenders_hist), history_to_array(attackers_hist)
     T = max(len(D), len(A))
