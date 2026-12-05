@@ -11,17 +11,32 @@ class Defender(Agent):
 		self.known_threats = []
 		self.enemy_positions = []
 		self.target_claims = {}
+		self.inbox = []
+		self.incoming_inbox = []
+		self.declared = Position(0,0)
 		super().__init__(id, position)
 
 	def __str__(self):
 		return (
 				f"Def Agent {self.id:<3}|  "
 				f"Pos: ({self.pos.x:>6.2f}, {self.pos.y:>6.2f})  |  "
-				f"Declared: ({self.declared.x:>6.2f}, {self.declared.y:>6.2f})"
+				f"Declared: ({self.declared.x:>6.2f}, {self.declared.y:>6.2f})" # type: ignore
 		  )
 
 	def __repr__(self):
 		return str(self)
+
+	def pull(self, deff, world):
+		print("\033[41mUnimplemented pull was called\033[00m")
+
+	def read(self):
+		print("\033[41mUnimplemented read was called\033[00m")
+
+	def broadcast_messages(self, message_grid):
+		print("\033[41mUnimplemented broadcast_messages was called\033[00m")
+
+	def read_messages(self, message_grid):
+		print("\033[41mUnimplemented read_messages was called\033[00m")
 
 	# look for attackers in vision range
 	def sense(self, attackers, world):

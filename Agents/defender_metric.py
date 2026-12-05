@@ -10,7 +10,6 @@ from loader import data
 
 class Defender_Metric(Defender):
 	def __init__(self, id, position):
-		self.enemy_positions = []
 		super().__init__(id, position)
 
 	def broadcast_messages(self, message_grid):

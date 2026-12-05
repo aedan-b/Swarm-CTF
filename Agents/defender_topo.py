@@ -7,8 +7,6 @@ from loader import data
 
 class Defender_Topo(Defender):
 	def __init__(self, id, position):
-		self.inbox = []
-		self.incoming_inbox = []
 		super().__init__(id, position)
 
 	def read(self):
