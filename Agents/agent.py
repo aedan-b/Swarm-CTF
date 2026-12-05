@@ -1,4 +1,4 @@
-from position import Position
+from Types.position import Position
 from heapq import nsmallest
 
 class Agent():
