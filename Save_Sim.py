@@ -1,16 +1,7 @@
 from scheduler import scheduler
 from arena import main as player
 import pickle
-import json
-import argparse
-from pathlib import Path
-parser = argparse.ArgumentParser()
-parser.add_argument("--config", default="setup.json", help="Path to simulation configuration")
-args = parser.parse_args()
-config_path = Path(__file__).parent / args.config
-with open(config_path, "r") as f:
-    data = json.load(f)
-filename = config_path.stem
+from loader import data
 
 
 topo = data["topological"]

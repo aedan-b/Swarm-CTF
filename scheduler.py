@@ -2,7 +2,7 @@ from Agents.defender_metric import Defender_Metric
 from Agents.defender_topo import Defender_Topo
 from Agents.attacker import Attacker
 from Types.position import Position
-from world import World
+from Types.world import World
 from Types.message_grid import MessageGrid
 from math import pi, cos, sin, tau
 import random
