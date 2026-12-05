@@ -1,4 +1,8 @@
 # Swarm-CTF
+
+To run this simulation, download the repo and run 'python arena.py'. Change variables in setup.json.
+
+
 scheduler will return [defenders_history, attackers_history]
 
 History:
