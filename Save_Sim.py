@@ -1,7 +1,9 @@
 from scheduler import scheduler
 from arena import main as player
 import pickle
-from loader import data
+import json
+from loader import data, config_path
+filename = config_path.stem
 
 
 topo = data["topological"]
