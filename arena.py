@@ -26,16 +26,14 @@ import matplotlib.pyplot as plt  # post-run analysis plots (avg inter-agent dist
 
 # from messaging import Broadcast, Message
 # from positioning import update_position
-
+import json
 import os
-from loader import data
 
+def load_config(path=os.path.join(os.path.dirname(__file__), "setup.json")):
+    with open(path, "r", encoding="utf-8") as file:
+        return json.load(file)
 
-# def load_config(path=os.path.join(os.path.dirname(__file__), "setup.json")):
-#     with open(path, "r", encoding="utf-8") as file:
-#         return json.load(file)
-
-config = data
+config = load_config()
 
 ARENA_WIDTH = int(config["arena_width"]) # 100
 ARENA_LENGTH = int(config["arena_length"]) # 100
@@ -46,11 +44,21 @@ COMMUNICATION_RANGE = float(config["comm_radius"])
 MAX_TIMESTEPS = int(config["max_frames"])
 FPS = int(config["fps"])
 SEED = int(config["seed"])
-TOPOLOGICAL = bool(config["topological"])
-TOPO_N = int(config["Topo_n"]) # topological neighbor count for comm links
+TOPOLOGICAL = bool(config["topological"]) # how defenders communicate (metric vs topological)
+TOPO_N = int(config["Topo_n"]) # how many nearest neighbors each defender communicates with in topological mode
+K = float(config["K"]) # max number of times a message can be passed until it's dropped/expires; i.e. relay...
 
-from testing.scheduler_sample import sample # scheduler import
-from scheduler import scheduler
+# loader.py (imported via scheduler) parses sys.argv strictly at import time and would reject arena's own
+# flags (--map, --video, ...). Show it only --config while importing, then restore the real argv.
+import sys
+_argv = sys.argv
+sys.argv = [_argv[0]] + [a for i, a in enumerate(_argv[1:], 1)
+                         if a == "--config" or a.startswith("--config=") or _argv[i - 1] == "--config"]
+try:
+    from testing.scheduler_sample import sample # scheduler import
+    from scheduler import scheduler
+finally:
+    sys.argv = _argv
 
 #---------------------------------------------------------------------------------------------------------
 
@@ -276,7 +284,7 @@ MAPS = {
     },
 }
 
-MAP = MAPS[SEED]
+MAP = MAPS[1]
 FLAG_POSITION = MAP["flag_position"]
 
 #---------------------------------------------------------------------------------------------------------
@@ -353,8 +361,7 @@ def comm_links(d):
 
 def draw_links(screen, th, d):
     """Drawing thin lines between every defender pair that is communicating"""
-    cc = (255, 255, 0)
-    c = blend(cc, th["bg"], 0.5) # fade the line color toward the background so it doesn't overwhelm the agents
+    c = blend(th["defender"], th["bg"], 0.5) # fade the line color toward the background so it doesn't overwhelm the agents
     for i, j in comm_links(d):
         pygame.draw.line(screen, c, to_px(*d[i]), to_px(*d[j]), max(1, SCALE // 5))
 
@@ -425,7 +432,7 @@ def draw_frame(screen, font, t, T, attackers, defenders, captured, A, D, events,
         alive = int((attackers[:, 0] > DEAD).sum()) if len(attackers) else 0
         mode = "topological" if TOPOLOGICAL else "metric"
         status = "FLAG CAPTURED" if captured else ("defended" if t >= T - 1 else "")
-        screen.blit(font.render(f"{MAP['name']}  |  {mode}  |  step {t}/{T - 1}", True, th["text"]), (10, 12))
+        screen.blit(font.render(f"{MAP['name']}  |  {mode}  | K={K:g} | step {t}/{T - 1}", True, th["text"]), (10, 12))
         img = font.render(f"attackers {alive}/{A.shape[1]}   defenders {len(defenders)}   {status}", True, th["attacker"] if captured else th["text"])
         screen.blit(img, (screen.get_width() - img.get_width() - 10, 12))
         draw_legend(screen, font, th, 10, 16 + font.get_height())
@@ -439,14 +446,82 @@ def save_screenshot(screen, t):
     pygame.image.save(screen, path)
     print("saved", path)
 
-CONTROLS = """controls: SPACE pause | LEFT/RIGHT step (hold SHIFT for x10) | R restart | END last frame
-          S screenshot | T trails | C range rings | L comm links | B light/dark theme | H hide HUD | +/- speed | ESC quit"""
+class VideoRecorder:
+    """Collects frames from the pygame screen and writes them as a video.
+    MP4 if imageio-ffmpeg is installed (pip install imageio-ffmpeg), otherwise an animated GIF via Pillow."""
+    def __init__(self, fps, path=None):
+        self.fps, self.frames = fps, []
+        try:
+            import imageio_ffmpeg  # noqa: F401
+            self.ext = ".mp4"
+        except ImportError:
+            self.ext = ".gif"
+        if path is None:
+            out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "videos")
+            os.makedirs(out_dir, exist_ok=True)
+            mode = "topo" if TOPOLOGICAL else "metric"
+            path = os.path.join(out_dir, f"{MAP['name'].lower().replace(' ', '_')}_{mode}_{time.strftime('%Y%m%d_%H%M%S')}{self.ext}")
+        elif os.path.splitext(path)[1].lower() not in (".mp4", ".gif"):
+            path += self.ext
+        self.path = path
+        if self.path.lower().endswith(".mp4") and self.ext != ".mp4":
+            print("imageio-ffmpeg not installed (pip install imageio-ffmpeg); saving GIF instead")
+            self.path = os.path.splitext(self.path)[0] + ".gif"
 
-def main(result=None):
+    def capture(self, screen):
+        self.frames.append((screen.get_size(), pygame.image.tobytes(screen, "RGB")))
+
+    def save(self):
+        if not self.frames:
+            print("no frames recorded"); return
+        (w, h), _ = self.frames[0]
+        if self.path.lower().endswith(".mp4"):
+            import imageio_ffmpeg
+            writer = imageio_ffmpeg.write_frames(self.path, (w, h), fps=self.fps, macro_block_size=2,
+                                                 codec="libx264", pix_fmt_out="yuv420p", quality=8)
+            writer.send(None)  # prime the generator
+            for _, buf in self.frames:
+                writer.send(buf)
+            writer.close()
+        else:
+            from PIL import Image
+            imgs = [Image.frombytes("RGB", size, buf) for size, buf in self.frames]
+            imgs[0].save(self.path, save_all=True, append_images=imgs[1:], loop=0,
+                         duration=max(20, round(1000 / self.fps)), optimize=False)
+        print(f"saved {self.path} ({len(self.frames)} frames @ {self.fps} fps)")
+
+def export_video(result=None, path=None, fps=None, opts=None):
+    """Render the whole run start to finish, off-screen, straight to a video file (no window)."""
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    if result is None:
+        result = scheduler(MAP["flag_position"], MAP["obstacles"], TOPOLOGICAL)
+    defenders_hist, attackers_hist = result
+    D, A = history_to_array(defenders_hist), history_to_array(attackers_hist)
+    T = max(len(D), len(A))
+    capture_t = first_capture(A)
+    events = tag_events(A)
+
+    pygame.init()
+    screen = pygame.display.set_mode((SCREEN_W, SCREEN_H + HUD_H))
+    font = pygame.font.SysFont("segoeui,helvetica,arial", 20)
+    opts = {"trails": False, "rings": False, "links": False, "theme": THEME, "hud": True, **(opts or {})}
+    rec = VideoRecorder(fps or FPS, path)
+    for t in range(T):
+        a = A[min(t, len(A) - 1)] if len(A) else np.empty((0, 2))
+        d = D[min(t, len(D) - 1)] if len(D) else np.empty((0, 2))
+        draw_frame(screen, font, t, T, a, d, capture_t is not None and t >= capture_t, A, D, events, opts)
+        rec.capture(screen)
+    pygame.quit()
+    rec.save()
+
+CONTROLS = """controls: SPACE pause | LEFT/RIGHT step (hold SHIFT for x10) | R restart | END last frame
+          S screenshot | V start/stop video recording | T trails | C range rings | L comm links | B light/dark theme | H hide HUD | +/- speed | ESC quit"""
+
+def main(result=None, opts=None):
     """Putting everything together"""
     if result is None:
         result = scheduler(MAP["flag_position"], MAP["obstacles"], TOPOLOGICAL)
-    print(f"RUNNING EXPERIMENT: {data['experiment']}")
+
     defenders_hist, attackers_hist = result # scheduler order here
     D, A = history_to_array(defenders_hist), history_to_array(attackers_hist)
     T = max(len(D), len(A))
@@ -460,9 +535,10 @@ def main(result=None):
     clock = pygame.time.Clock()
     print(CONTROLS)
 
-    opts = {"trails": True, "rings": False, "links": True, "theme": THEME, "hud": True}
+    opts = {"trails": False, "rings": False, "links": False, "theme": THEME, "hud": True, **(opts or {})}
     fps = FPS
     t, paused, running = 0, False, True
+    rec = None # active VideoRecorder while V recording is on
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -476,6 +552,11 @@ def main(result=None):
                 elif event.key == pygame.K_r:     t = 0
                 elif event.key == pygame.K_END:   t = T - 1
                 elif event.key == pygame.K_s:     save_screenshot(screen, t)
+                elif event.key == pygame.K_v:
+                    if rec is None:
+                        rec = VideoRecorder(fps); print(f"recording... (V to stop) -> {rec.path}")
+                    else:
+                        rec.save(); rec = None
                 elif event.key == pygame.K_t:     opts["trails"] = not opts["trails"]
                 elif event.key == pygame.K_c:     opts["rings"] = not opts["rings"]
                 elif event.key == pygame.K_l:     opts["links"] = not opts["links"]
@@ -489,9 +570,13 @@ def main(result=None):
         d = D[min(t, len(D) - 1)] if len(D) else np.empty((0, 2))
         captured = capture_t is not None and t >= capture_t
         draw_frame(screen, font, t, T, a, d, captured, A, D, events, opts) # drawing
+        if rec is not None:
+            rec.capture(screen) # records exactly what's on screen, including pauses and toggles
         if not paused:
             t = min(t + 1, T - 1)
         clock.tick(fps)
+    if rec is not None:
+        rec.save() # quitting while recording still writes the file
     pygame.quit()
 
 #---------------------------------------------------------------------------------------------------------
@@ -532,9 +617,21 @@ if __name__ == "__main__":
     ap.add_argument("--mode", choices=["topo", "metric"], help="defender comms (default: 'topological' in setup.json)")
     ap.add_argument("--scale", type=int, help=f"pixels per world unit (default {SCALE}); e.g. 12 for 1200px screenshots")
     ap.add_argument("--theme", choices=list(THEMES), default=DEFAULT_THEME, help=f"color theme (default {DEFAULT_THEME})")
+    ap.add_argument("--video", nargs="?", const="", metavar="PATH",
+                    help="render the full run to a video (no window) and exit; .mp4 needs imageio-ffmpeg, else .gif. "
+                         "PATH optional (default: videos/<map>_<mode>_<time>.mp4)")
+    ap.add_argument("--config", help="simulation config for the scheduler (read by loader.py)")
+    ap.add_argument("--fps", type=int, help=f"video frame rate (default {FPS} from setup.json)")
+    ap.add_argument("--trails", action="store_true", help="start with trails on")
+    ap.add_argument("--rings", action="store_true", help="start with range rings on")
+    ap.add_argument("--links", action="store_true", help="start with comm links on")
     args = ap.parse_args()
     THEME = args.theme
     if args.map:   MAP = MAPS[args.map]; FLAG_POSITION = MAP["flag_position"]
     if args.mode:  TOPOLOGICAL = args.mode == "topo"
     if args.scale: SCALE = args.scale; SCREEN_W, SCREEN_H = ARENA_WIDTH * SCALE, ARENA_LENGTH * SCALE
-    main()
+    start_opts = {k: True for k in ("trails", "rings", "links") if getattr(args, k)}
+    if args.video is not None:
+        export_video(path=args.video or None, fps=args.fps, opts=start_opts)
+    else:
+        main(opts=start_opts)

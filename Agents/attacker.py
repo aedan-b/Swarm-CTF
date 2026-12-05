@@ -16,7 +16,7 @@ class Attacker(Agent):
 
 	def declareAction(self, step, deff, world):
 		if data["one_for_all"]:
-			if self.id > 0 and step < data["one_for_all_wait"]:
+			if self.id > 0 and step < data["ofa_time"]:
 				self.declared = Position(0,0)
 				return
 		defender = self.nearest(deff, world, positions=False)[0].pos
