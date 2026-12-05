@@ -9,7 +9,6 @@ class Defender(Agent):
 	def __init__(self, id, position):
 		self.messages = []
 		self.known_threats = []
-		self.enemy_positions = []
 		self.target_claims = {}
 		self.inbox = []
 		self.incoming_inbox = []
@@ -42,7 +41,6 @@ class Defender(Agent):
 	def sense(self, attackers, world):
 		for atk in attackers:
 			if world.can_see(self.pos, atk.pos):
-				self.enemy_positions.append(atk.pos)
 				self.known_threats.append(Message(atk.id, [self.id], atk.pos))
 
 	#returns a movement vector pointed directly at the threat
@@ -56,7 +54,7 @@ class Defender(Agent):
 	#attepts to find a point were the defender could intercept the attacker (assuming the attacker moves straight at the flag)
 	#capped at time horizon
 	#returns a movement vector toward intercept point or time horizon point
-	def declareIntercept(self, target, world,	max_step=data["def_speed"] / data["fps"]):
+	def declareIntercept(self, target, world, max_step=data["def_speed"] / data["fps"]):
 		ax, ay = target.x, target.y
 		fx, fy = world.flag.x, world.flag.y
 		dx,dy = fx-ax, fy-ay
@@ -160,8 +158,6 @@ class Defender(Agent):
 		)
 
 
-
-
 	def declareAction(self, deff, world):
 		max_step = data["def_speed"]/data["fps"]
 		# no known attackers, nudges defender away from close allies
@@ -214,6 +210,5 @@ class Defender(Agent):
 
 	def clear(self):
 		self.known_threats = []
-		self.enemy_positions = []
 		self.target_claims = {}
 	

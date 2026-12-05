@@ -3,7 +3,7 @@ from Types.message import Message
 from Types.claim import Claim
 from Types.packet import Packet
 from Types.position import Position
-from math import sqrt, hypot
+from math import sqrt
 from loader import data
 
 
@@ -20,7 +20,6 @@ class Defender_Metric(Defender):
 		for threat in self.known_threats:
 			
 			if (self.id not in threat.sendhist or len(threat.sendhist) == 1) and threat.lifetime < data["K"]:
-				# print("shouldn't be here")
 				# assemble broadcast
 				messages.append(
 					Message(
@@ -31,10 +30,8 @@ class Defender_Metric(Defender):
 					)
 		)
 
-		# if self.id == 0: print(self.target_claims)
 		for attacker_id, claim in self.target_claims.items():
 			if (self.id not in claim.sendhist or len(claim.sendhist) == 1) and claim.lifetime < data["K"]:
-				# print("or here")
 				claims.setdefault(
 					attacker_id,
 					Claim(
