@@ -458,7 +458,7 @@ def main(result=None):
     clock = pygame.time.Clock()
     print(CONTROLS)
 
-    opts = {"trails": True, "rings": False, "links": True, "theme": THEME, "hud": True}
+    opts = {"trails": False, "rings": False, "links": False, "theme": THEME, "hud": True}
     fps = FPS
     t, paused, running = 0, False, True
     while running:
