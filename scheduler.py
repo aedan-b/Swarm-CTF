@@ -1,20 +1,12 @@
-from defender import Defender_Metric, Defender_Topo
-from attacker import Attacker
-from position import Position
-from world import World
-from message_grid import MessageGrid
+from Agents.defender_metric import Defender_Metric
+from Agents.defender_topo import Defender_Topo
+from Agents.attacker import Attacker
+from Types.position import Position
+from Types.world import World
+from Types.message_grid import MessageGrid
 from math import pi, cos, sin, tau
 import random
-
-import json
-import argparse
-from pathlib import Path
-parser = argparse.ArgumentParser()
-parser.add_argument("--config", default="setup.json", help="Path to simulation configuration")
-args = parser.parse_args()
-config_path = Path(__file__).parent / args.config
-with open(config_path, "r") as f:
-    data = json.load(f)
+from loader import data
 
 def spawn_atk(id, world, rng, pad = 5.0):
 	min_radius = data["size"]/2 * 0.8
@@ -92,7 +84,7 @@ def scheduler(flag, obstacles, topological = False):
 			for agent in defenders:
 				agent.sense(attackers, world)
 				agent.broadcast_messages(mess_grid)
-				agent.messages = []
+				agent.target_claims = {}
 			for agent in defenders:
 				agent.read_messages(mess_grid)
 				agent.declareAction(defenders, world)
@@ -105,6 +97,7 @@ def scheduler(flag, obstacles, topological = False):
 				agent.enemy_positions = []
 				agent.known_threats = []
 				step_def.append(Position(agent.pos.x,agent.pos.y))
+				# agent.clear()
 				
 			for agent in attackers:
 				agent.move(world)

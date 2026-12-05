@@ -47,7 +47,7 @@ import math
 import random
 from collections import deque
 
-from position import Position
+from Types.position import Position
 
 AGENT_RADIUS = 0.75     # world units, used for collisions
 TAG_RADIUS = 1.5        # defender within this distance of an attacker tags it

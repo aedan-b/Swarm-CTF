@@ -3,13 +3,12 @@ import random
 import time
 import json
 
-from defender import Defender
-from message_grid import MessageGrid
-from position import Position
+from Agents.defender import Defender
+from Types.message_grid import MessageGrid
+from Types.position import Position
 
 
-with open("setup.json", "r", encoding="utf-8") as file:
-	data = json.load(file)
+from loader import data
 
 def test_broadcast_display():
     # Expected output:

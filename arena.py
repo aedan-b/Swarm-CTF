@@ -28,15 +28,7 @@ import matplotlib.pyplot as plt  # post-run analysis plots (avg inter-agent dist
 # from positioning import update_position
 
 import os
-import json
-import argparse
-from pathlib import Path
-parser = argparse.ArgumentParser()
-parser.add_argument("--config", default="setup.json", help="Path to simulation configuration")
-args = parser.parse_args()
-config_path = Path(__file__).parent / args.config
-with open(config_path, "r") as f:
-    data = json.load(f)
+from loader import data
 
 
 # def load_config(path=os.path.join(os.path.dirname(__file__), "setup.json")):
@@ -57,7 +49,7 @@ SEED = int(config["seed"])
 TOPOLOGICAL = bool(config["topological"])
 TOPO_N = int(config["Topo_n"]) # topological neighbor count for comm links
 
-from scheduler_sample import sample # scheduler import
+from testing.scheduler_sample import sample # scheduler import
 from scheduler import scheduler
 
 #---------------------------------------------------------------------------------------------------------
