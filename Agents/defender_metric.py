@@ -9,8 +9,8 @@ from loader import data
 
 
 class Defender_Metric(Defender):
-	def __init__(self, id, position):
-		super().__init__(id, position)
+	def __init__(self, config, id, position):
+		super().__init__(config, id, position)
 
 	def broadcast_messages(self, message_grid):
 		messages = []

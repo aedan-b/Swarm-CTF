@@ -16,11 +16,11 @@
     "def_speed": 2.0,
     "atk_speed": 2.0,
     "K": 4,
-    "vision_radius": 30,
+    "vision_radius": 15,
     "topological": 1,
     "comm_radius": 25,
-    "Topo_n": 4,
-    "one_for_all": 1,
+    "Topo_n": 2,
+    "one_for_all": 0,
     "ofa_time": 120,
     "seed": 10
 }

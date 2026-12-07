@@ -1,12 +1,11 @@
 from Agents.agent import Agent
 from Types.position import Position
 from math import sqrt
-from loader import data
 
 
 class Attacker(Agent):
-	def __init__(self, id, position):
-		super().__init__(id, position)
+	def __init__(self, config, id, position):
+		super().__init__(config, id, position)
 
 	def __str__(self):
 			return f"Agent {self.id}: Atk | Pos: ({self.pos.x:.2f}, {self.pos.y:.2f})"
@@ -15,12 +14,12 @@ class Attacker(Agent):
 		return str(self)
 
 	def declareAction(self, step, deff, world):
-		if data["one_for_all"]:
-			if self.id > 0 and step < data["ofa_time"]:
+		if self.config["one_for_all"]:
+			if self.id > 0 and step < self.config["ofa_time"]:
 				self.declared = Position(0,0)
 				return
 		defender = self.nearest(deff, world, positions=False)[0].pos
-		max_step = data["atk_speed"]/data["fps"]
+		max_step = self.config["atk_speed"]/self.config["fps"]
 
 		# Direction toward flag
 		fx = world.flag.x - self.pos.x

@@ -2,10 +2,11 @@ from Types.position import Position
 from heapq import nsmallest
 
 class Agent():
-	def __init__(self, id, position):
+	def __init__(self, config, id, position):
 		self.id = id
 		self.pos = position
 		self.declared = Position(0.0, 0.0)
+		self.config = config
 
 	def nearest(self, list, world, n = 1, positions = True):
 		if positions:

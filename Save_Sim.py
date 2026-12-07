@@ -35,7 +35,7 @@ def run_set(map):
         for k in range(5):
             data["K"] = k
             with open("setup.json", "w", encoding="utf-8") as file: json.dump(data, file, indent=4)
-            histories = scheduler((50, 50), (), data["topological"])
+            histories = scheduler(data, (50, 50), (), data["topological"])
             block.append(histories)
         set.append(block)
     print(filename)
@@ -47,7 +47,7 @@ def run_set(map):
 
 one_for_all = [0,1]
 comms_radius = [15,25,35,45]
-vison_radius = [10,20,30]
+vison_radius = [10,15,20,25]
 topo_n = [2,3,4]
 #topological
 map={}

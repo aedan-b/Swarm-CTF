@@ -6,8 +6,8 @@ from math import sqrt, hypot
 from loader import data
 
 class Defender_Topo(Defender):
-	def __init__(self, id, position):
-		super().__init__(id, position)
+	def __init__(self, config, id, position):
+		super().__init__(config, id, position)
 
 	def read(self):
 		if self.inbox:

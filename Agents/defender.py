@@ -3,17 +3,16 @@ from Types.position import Position
 from Types.message import Message
 from Types.claim import Claim
 from math import sqrt, hypot
-from loader import data
 
 class Defender(Agent):
-	def __init__(self, id, position):
+	def __init__(self, config, id, position):
 		self.messages = []
 		self.known_threats = []
 		self.target_claims = {}
 		self.inbox = []
 		self.incoming_inbox = []
 		self.declared = Position(0,0)
-		super().__init__(id, position)
+		super().__init__(config, id, position)
 
 	def __str__(self):
 		return (
@@ -45,7 +44,7 @@ class Defender(Agent):
 
 	#returns a movement vector pointed directly at the threat
 	#not currently in use
-	def declareChase(self, target, max_step = data["def_speed"]/data["fps"]):
+	def declareChase(self, target, max_step):
 		x,y = target.x-self.pos.x, target.y-self.pos.y
 		x_scaled = x / (sqrt(x**2 + y**2)) * max_step
 		y_scaled = y / (sqrt(x**2 + y**2)) * max_step
@@ -54,7 +53,7 @@ class Defender(Agent):
 	#attepts to find a point were the defender could intercept the attacker (assuming the attacker moves straight at the flag)
 	#capped at time horizon
 	#returns a movement vector toward intercept point or time horizon point
-	def declareIntercept(self, target, world, max_step=data["def_speed"] / data["fps"]):
+	def declareIntercept(self, target, world, max_step):
 		ax, ay = target.x, target.y
 		fx, fy = world.flag.x, world.flag.y
 		dx,dy = fx-ax, fy-ay
@@ -65,12 +64,12 @@ class Defender(Agent):
 			return
 		#defender
 		cx, cy = self.pos.x, self.pos.y
-		dxx = dx / capture_dist*data["atk_speed"]
-		dyy = dy / capture_dist*data["atk_speed"]
+		dxx = dx / capture_dist*self.config["atk_speed"]
+		dyy = dy / capture_dist*self.config["atk_speed"]
 
 		horizon = min(
 			5,
-			int(capture_dist / data["atk_speed"])
+			int(capture_dist / self.config["atk_speed"])
 		)
 		for i in range(1, 10*horizon + 1):
 			t = i / 10
@@ -83,7 +82,7 @@ class Defender(Agent):
 			dist = hypot(px - cx, py - cy)
 
 			# Can defender reach this position by time t?
-			if dist <= data["def_speed"] * t + data["agent_radius"]/2:
+			if dist <= self.config["def_speed"] * t + self.config["agent_radius"]/2:
 				intercept = Position(px, py)
 				break
 		
@@ -99,7 +98,7 @@ class Defender(Agent):
 		if distance == 0:
 			return Position(0, 0)
 
-		step = min(max_step, distance + data["agent_radius"]/2)
+		step = min(max_step, distance + self.config["agent_radius"]/2)
 
 		move_x = move_x / distance * step
 		move_y = move_y / distance * step
@@ -118,14 +117,14 @@ class Defender(Agent):
 		if capture_dist == 0:
 			return False
 		# Attacker velocity
-		vx = dx / center_dist * data["atk_speed"]
-		vy = dy / center_dist * data["atk_speed"]
+		vx = dx / center_dist * self.config["atk_speed"]
+		vy = dy / center_dist * self.config["atk_speed"]
 
 		# Defender position
 		cx, cy = self.pos.x, self.pos.y
 
 		# Time until attacker reaches flag
-		atk_time = capture_dist / data["atk_speed"]
+		atk_time = capture_dist / self.config["atk_speed"]
 
 		# Check possible interception times
 		for i in range(1, int(atk_time * 10) + 1):
@@ -139,7 +138,7 @@ class Defender(Agent):
 			dist = hypot(px - cx, py - cy)
 
 			# Can defender reach this position?
-			if dist <= .9 * data["def_speed"] * t:
+			if dist <= .9 * self.config["def_speed"] * t:
 					return True
 
 		return False
@@ -149,7 +148,7 @@ class Defender(Agent):
 	def target_priority(self, threat, world):
 		defender_dist = sqrt(world.distance2(self.pos, threat.pos))
 		flag_dist = world.distance_to_flag(threat.pos)
-		L = data["size"]
+		L = self.config["size"]
 		w_d = 0.4
 		w_f = 0.6
 		return (
@@ -159,7 +158,7 @@ class Defender(Agent):
 
 
 	def declareAction(self, deff, world):
-		max_step = data["def_speed"]/data["fps"]
+		max_step = self.config["def_speed"]/self.config["fps"]
 		# no known attackers, nudges defender away from close allies
 		if not self.known_threats:
 			ally_near = self.nearest(deff, world, 2, positions=False)[1]
@@ -206,7 +205,7 @@ class Defender(Agent):
 			if target is None: #or if none unclaimed grab highest priority
 				target = threats[0]
 			#Manuver
-			self.declared = self.declareIntercept(target.pos, world)
+			self.declared = self.declareIntercept(target.pos, world, self.config["def_speed"]/self.config["fps"])
 
 	def clear(self):
 		self.known_threats = []

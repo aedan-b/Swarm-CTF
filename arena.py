@@ -520,7 +520,7 @@ CONTROLS = """controls: SPACE pause | LEFT/RIGHT step (hold SHIFT for x10) | R r
 def main(result=None, opts=None):
     """Putting everything together"""
     if result is None:
-        result = scheduler(MAP["flag_position"], MAP["obstacles"], TOPOLOGICAL)
+        result = scheduler(config, MAP["flag_position"], MAP["obstacles"], TOPOLOGICAL)
 
     defenders_hist, attackers_hist = result # scheduler order here
     D, A = history_to_array(defenders_hist), history_to_array(attackers_hist)
