@@ -9,8 +9,8 @@ from Types.message_grid import MessageGrid
 from Types.message import Message
 from Types.position import Position
 
-
-from loader import data
+with open("setup.json", "r") as f:
+    data = json.load(f)
 
 def test_broadcast_display():
     # Expected output:

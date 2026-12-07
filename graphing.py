@@ -2,6 +2,7 @@ import pickle
 import json
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
+from pathlib import Path
 
 
 def grab_data(filename):
@@ -160,7 +161,10 @@ def graph(filename, graph_steps=False, graph_att_left=False, graph_win_rate=Fals
     plt.xlabel('K value')
     ax1.legend()
     # ax2.legend()
-    plt.show()
+
+    plt.savefig("simulations/topo" + str(file) + "png", dpi = 300)
+    plt.close()
+    # plt.show()
 
 
 
@@ -175,10 +179,23 @@ def __transpose(data):
 
 
 # print(__transpose(fake_save_data()))
-graph(
-        "simulations/Set_topological=1_one_for_all=0_vision_radius=10_Topo_n=4", 
-        graph_steps=False, 
-        graph_att_left=True, 
-        graph_win_rate=True,
-        average=True
-    )
+
+folder = Path("simulations")
+
+# Loop through all .txt files in the folder
+for file_path in folder.glob("*.pkl"):
+    
+    graph(
+            "simulations/" + file_path.name[:-4], 
+            graph_steps=False, 
+            graph_att_left=True, 
+            graph_win_rate=True,
+            average=True
+        )
+# graph(
+#         "simulations/Set_topological=1_one_for_all=0_vision_radius=10_Topo_n=4", 
+#         graph_steps=False, 
+#         graph_att_left=True, 
+#         graph_win_rate=True,
+#         average=True
+#     )

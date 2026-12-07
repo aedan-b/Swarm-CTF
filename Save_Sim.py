@@ -2,8 +2,6 @@ from scheduler import scheduler
 from arena import main as player
 import pickle
 import json
-from loader import data, config_path
-filename = config_path.stem
 
 
 

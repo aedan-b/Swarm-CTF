@@ -19,7 +19,7 @@ class Agent():
 								 self.pos.y + self.declared.y)
 		if(self.pos.x == -9999 and self.pos.y == -9999): #graveyard
 			self.declared = Position(0.0,0.0)
-		elif(world.validPos(new_pos)):
+		elif(world.validPos(new_pos, self.config["agent_radius"])):
 			self.pos = new_pos
 			self.declared = Position(0.0,0.0)
 		else:

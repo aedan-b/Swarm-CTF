@@ -1,19 +1,18 @@
 from Types.position import Position
 from math import hypot
 
-from loader import data
-
 class World():
-	def __init__(self, flag, obstacles):
+	def __init__(self, config, flag, obstacles):
 		self.flag = flag
 		self.obstacles = obstacles
+		self.config = config
 		
-	def validPos(self, position: Position, pad=data["agent_radius"]):
+	def validPos(self, position: Position, pad):
 		x, y = position.x, position.y
 		#Out of bounds
-		if x < pad or x > data["size"]-pad:
+		if x < pad or x > self.config["size"]-pad:
 			return False
-		if y < pad or y > data["size"]-pad:
+		if y < pad or y > self.config["size"]-pad:
 			return False
 		for ob in self.obstacles:
 			if ob["type"] == "circle":
@@ -45,7 +44,7 @@ class World():
 			hypot(
 					pos.x - self.flag.x,
 					pos.y - self.flag.y
-			) - data["flag_radius"] - data["agent_radius"]
+			) - self.config["flag_radius"] - self.config["agent_radius"]
 		)
 	
 	def can_see(self, observer, target):
@@ -53,7 +52,7 @@ class World():
 		x2, y2 = target.x, target.y
 		dx, dy = x2-x1, y2-y1
 		#distance
-		if self.distance2(observer,target) > data["vision_radius"]*data["vision_radius"]:
+		if self.distance2(observer,target) > self.config["vision_radius"]*self.config["vision_radius"]:
 			return False
 		#obstacles
 		for ob in self.obstacles:

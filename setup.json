@@ -15,12 +15,12 @@
     "num_attackers": 50,
     "def_speed": 2.0,
     "atk_speed": 2.0,
-    "K": 1,
-    "vision_radius": 15,
-    "topological": 0,
-    "comm_radius": 15,
-    "Topo_n": 2,
-    "one_for_all": 0,
+    "K": 4,
+    "vision_radius": 25,
+    "topological": 1,
+    "comm_radius": 25,
+    "Topo_n": 4,
+    "one_for_all": 1,
     "ofa_time": 120,
-    "seed": 2
+    "seed": 10
 }

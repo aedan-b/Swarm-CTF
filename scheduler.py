@@ -32,7 +32,7 @@ def scheduler(config, flag, obstacles, topological = False):
 	history_def = []
 	history_atk = []
 	rng = random.Random(config["seed"])
-	world = World(Position(flag[0],flag[1]), obstacles)
+	world = World(config, Position(flag[0],flag[1]), obstacles)
 	attackers = [spawn_atk(config, i, world, rng) for i in range(config["num_attackers"])]
 	defenders = [spawn_def(config, i, world, rng, topological=topological) for i in range(config["num_defenders"])]
 	dead = []
@@ -75,7 +75,7 @@ def scheduler(config, flag, obstacles, topological = False):
 			if game_over: break
 
 	else:
-		mess_grid = MessageGrid()
+		mess_grid = MessageGrid(config)
 
 		for i in range(config["max_frames"]):
 			step_def = []
