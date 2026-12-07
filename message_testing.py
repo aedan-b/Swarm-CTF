@@ -3,8 +3,10 @@ import random
 import time
 import json
 
-from Agents.defender import Defender
+from Agents.defender_metric import Defender_Metric
+from Agents.attacker import Attacker
 from Types.message_grid import MessageGrid
+from Types.message import Message
 from Types.position import Position
 
 
@@ -16,8 +18,8 @@ def test_broadcast_display():
     message_grid = MessageGrid()
     for i in range(data["num_defenders"]):
         pos = Position(i*10, i*10)
-        defender = Defender(i, pos)
-        defender.enemy_positions.append(Position(0,0))
+        defender = Defender_Metric(data, i, pos)
+        defender.known_threats.append(Message(0, [], Position(0,0), 0))
         defender.broadcast_messages(message_grid)
 
     print(message_grid)
@@ -26,18 +28,18 @@ def test_broadcast_display():
 def test_single_broadcast(sender_position, receiver_position):
 
     message_grid = MessageGrid()
-    sender = Defender(0, sender_position)
-    receiver = Defender(1, receiver_position)
+    sender = Defender_Metric(data, 0, sender_position)
+    receiver = Defender_Metric(data, 1, receiver_position)
 
     should_receive = math.sqrt((sender_position.x-receiver_position.x)**2+(sender_position.y-receiver_position.y)**2) <= data["comm_radius"]
 
-    sender.enemy_positions.append(Position(0,2))
+    sender.known_threats.append(Message(0, [], Position(0,2), 0))
     sender.broadcast_messages(message_grid)
     receiver.read_messages(message_grid)
 
     passed = (len(receiver.messages) == 1*should_receive)
     
-
+    print(message_grid)
     print("\033[0;0;41m" + "\033[0;0;42m"*passed + f"{sender_position}, {receiver_position} Test " + "Passed"*passed + "Failed"*(not passed) + "\033[00m")
 
 
@@ -89,9 +91,9 @@ def num_defenders_random_test(seed):
     defenders = []
     for i in range(data["num_defenders"]):
         pos = Position(random.randrange(0, data["size"]*100)/100, random.randrange(0, data["size"]*100)/100)
-        defender = Defender(i, pos)
+        defender = Defender_Metric(data, i, pos)
         defenders.append(defender)
-        defender.enemy_positions.append(Position(0,0))
+        defender.known_threats.append(Message(0, [], Position(0,0), 0))
         defender.broadcast_messages(message_grid)
 
 
@@ -154,7 +156,7 @@ def timing_comparison():
 # test_broadcast_display()
 
 # print("\nSingle test")
-# test_single_broadcast(Position(10, 0), Position(20, 0))
+test_single_broadcast(Position(50, 50), Position(20, 0))
 
 # thorough_test_broadcast()
 
