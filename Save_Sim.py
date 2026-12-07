@@ -6,20 +6,7 @@ from loader import data, config_path
 filename = config_path.stem
 
 
-# topo = data["topological"]
-# save = False
-# play = True
-# def save_sim(filename):
-#     print(filename + ".pkl")
-#     with open(filename + ".pkl", 'wb') as file:
-#         histories = scheduler((50, 50), (), topo)
-#         pickle.dump(histories, file)
 
-# def play_sim(path, filename):
-#     filename = filename[6:]
-#     with open(path+filename + ".pkl", 'rb') as file:
-#         histories = pickle.load(file)
-#         player(histories)
 
 
 def run_set(map):
