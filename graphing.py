@@ -1,6 +1,7 @@
 import pickle
 import json
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 
 
 def grab_data(filename):
@@ -33,7 +34,7 @@ def grab_data(filename):
                 continue
 
             for attacker in attacker_history[-1]:
-                if not attacker.x == 9999:
+                if not attacker.x == -9999:
                     attackers_alive += 1
                     
 
@@ -41,7 +42,6 @@ def grab_data(filename):
 
         save_data.append(S_data)
 
-    print(save_data)
     return save_data
 
 
@@ -78,8 +78,8 @@ def graph(filename, att_left=False, s_average=False, u_average=False):
         u_step_total = 0
         u_count = 0
         for seed in trials:
-            steps = seed[att_left]
-            attackers = seed[1]
+            steps = seed[att_left] # type: ignore
+            attackers = seed[1] # type: ignore
             if attackers:
                 unsuccesful_K_values.append(K)
                 unsuccesful_step_list.append(steps)
@@ -100,6 +100,8 @@ def graph(filename, att_left=False, s_average=False, u_average=False):
     plt.plot(unsuccesful_K_values, unsuccesful_step_list, 'ro', label="Flag Captured")
     if s_average: plt.plot(all_K_values, succesful_average, 'b', label="Defended Average")
     if u_average: plt.plot(all_K_values, unsuccesful_average, 'r', label="Captured Average")
+    plt.axis((-0.25, 4.25, 100, 250))
+    plt.xticks([0,1,2,3,4])
     plt.xlabel('K value')
     plt.ylabel('Number of Simulated Steps' if not att_left else 'Number of Surviving Attackers')
     plt.legend()
@@ -118,5 +120,5 @@ def __transpose(data):
 
 
 # print(__transpose(fake_save_data()))
-graph("simulations/Set_topological=1_one_for_all=0_vision_radius=30_Topo_n=4", s_average=True, u_average=True)
+graph("simulations/Set_topological=1_one_for_all=0_vision_radius=10_Topo_n=2", s_average=True, u_average=False)
     

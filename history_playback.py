@@ -21,7 +21,7 @@ def play_sim(path, filename, seed=0, k=0):
 
 play_sim(
         path="simulations/",
-        filename="Set_topological=1_one_for_all=1_vision_radius=30_Topo_n=4", 
+        filename="Set_topological=1_one_for_all=0_vision_radius=10_Topo_n=2", 
         seed=3, 
-        k=4
+        k=2
     )
