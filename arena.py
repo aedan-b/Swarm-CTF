@@ -83,11 +83,11 @@ DEAD = -9000                             # scheduler parks tagged attackers at (
 DEFAULT_THEME = "classic" # used by live playback and export_frame.py
 THEMES = {
     "classic": {"bg": BG_COLOR, "obstacle": OBSTACLE_COLOR, "text": (255, 255, 255),
-                "attacker": ATTACKER_COLOR, "defender": DEFENDER_COLOR, "flag": (255, 255, 255), "hud": (0, 0, 0)},
+                "attacker": ATTACKER_COLOR, "defender": DEFENDER_COLOR, "flag": (255, 255, 255), "hud": (0, 0, 0), "ring": (255, 255, 0)},
     "dark":  {"bg": (18, 20, 26),    "obstacle": (70, 74, 84),    "text": (235, 235, 235),
-              "attacker": (235, 80, 70), "defender": (70, 150, 255), "flag": (255, 210, 60), "hud": (30, 33, 42)},
+              "attacker": (235, 80, 70), "defender": (70, 150, 255), "flag": (255, 210, 60), "hud": (30, 33, 42), "ring": (255, 225, 50)},
     "light": {"bg": (250, 250, 247), "obstacle": (150, 155, 165), "text": (25, 25, 30),
-              "attacker": (210, 50, 45), "defender": (30, 100, 210), "flag": (220, 160, 0), "hud": (232, 232, 228)},
+              "attacker": (210, 50, 45), "defender": (30, 100, 210), "flag": (220, 160, 0), "hud": (232, 232, 228), "ring": (200, 150, 0)},
 }
 
 THEME = DEFAULT_THEME # theme live playback starts in (B cycles)
@@ -163,12 +163,12 @@ MAPS = {
         "attacker_spawn": (0, 20, 20, 80),
         "defender_spawn": "around_flag",
         "obstacles": [
-            # Solid square moat, with a bridge gap on the west side
-            {"type": "rectangle", "rect": (50, 20, 4, 60)},  # left
+            # Solid square moat; the only way in is a 10-unit gap in the middle of the west wall (y 45-55)
+            {"type": "rectangle", "rect": (50, 20, 4, 25)},  # left, upper half (y 20-45)
+            {"type": "rectangle", "rect": (50, 55, 4, 25)},  # left, lower half (y 55-80)
             {"type": "rectangle", "rect": (96, 20, 4, 60)},  # right
             {"type": "rectangle", "rect": (50, 20, 50, 4)},  # top
             {"type": "rectangle", "rect": (50, 76, 50, 4)},  # bottom
-            {"type": "rectangle", "rect": (50, 45, 18, 10)}, # bridge
         ],
     },
     5: {
@@ -284,7 +284,7 @@ MAPS = {
     },
 }
 
-MAP = MAPS[1]
+MAP = MAPS[SEED]
 FLAG_POSITION = MAP["flag_position"]
 
 #---------------------------------------------------------------------------------------------------------
@@ -337,11 +337,11 @@ def draw_obstacles(screen, th):
             pygame.draw.rect(screen, th["obstacle"], (x * SCALE, y * SCALE, w * SCALE, h * SCALE))
 
 def draw_comm_radius(screen, th, agents, radius):
-    """Draw a faint range ring for each agent (comm radius in metric mode, vision radius in topological)"""
+    """Draw a thin range ring (outline only) for each agent (comm radius in metric mode, vision radius in topological)"""
     layer = pygame.Surface(screen.get_size(), pygame.SRCALPHA) # draw on a transparent layer so overlapping rings don't get darker
     for x, y in agents:
-        pygame.draw.circle(layer, th["defender"], to_px(x, y), radius * SCALE)
-    layer.set_alpha(30) # 0=transparent, 255=opaque
+        pygame.draw.circle(layer, th["ring"], to_px(x, y), radius * SCALE, width=1) # width=1 -> outline, no fill
+    layer.set_alpha(110) # 0=transparent, 255=opaque; higher than a fill would need since a 1px line is easy to miss
     screen.blit(layer, (0, 0))
 
 def comm_links(d):
@@ -361,12 +361,12 @@ def comm_links(d):
 
 def draw_links(screen, th, d):
     """Drawing thin lines between every defender pair that is communicating"""
-    c = blend(th["defender"], th["bg"], 0.5) # fade the line color toward the background so it doesn't overwhelm the agents
+    c = blend(th["ring"], th["bg"], 0.5) # fade the line color toward the background so it doesn't overwhelm the agents
     for i, j in comm_links(d):
         pygame.draw.line(screen, c, to_px(*d[i]), to_px(*d[j]), max(1, SCALE // 5))
 
 def draw_legend(screen, font, th, x, y):
-    items = [("attacker", th["attacker"], "dot"), ("defender", th["defender"], "dot"), ("flag", th["flag"], "ring"), ("tagged", th["attacker"], "x"), ("comm link", th["defender"], "line")]
+    items = [("attacker", th["attacker"], "dot"), ("defender", th["defender"], "dot"), ("flag", th["flag"], "ring"), ("tagged", th["attacker"], "x"), ("comm link", th["ring"], "line")]
     for label, c, kind in items:
         cx, cy = x + 8, y + 10
         if kind == "dot": pygame.draw.circle(screen, c, (cx, cy), 6)
@@ -520,7 +520,7 @@ CONTROLS = """controls: SPACE pause | LEFT/RIGHT step (hold SHIFT for x10) | R r
 def main(result=None, opts=None):
     """Putting everything together"""
     if result is None:
-        result = scheduler(config, MAP["flag_position"], MAP["obstacles"], TOPOLOGICAL)
+        result = scheduler(MAP["flag_position"], MAP["obstacles"], TOPOLOGICAL)
 
     defenders_hist, attackers_hist = result # scheduler order here
     D, A = history_to_array(defenders_hist), history_to_array(attackers_hist)
