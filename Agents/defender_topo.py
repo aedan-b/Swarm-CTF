@@ -3,7 +3,6 @@ from Types.claim import Claim
 from Types.message import Message
 from Types.position import Position
 from math import sqrt, hypot
-from loader import data
 
 class Defender_Topo(Defender):
 	def __init__(self, config, id, position):
@@ -16,12 +15,12 @@ class Defender_Topo(Defender):
 
 	def pull(self, deff, world): #broadcast equivalent, also pulls claims
 		existing_ids = {t.id for t in self.incoming_inbox}
-		for neighbor in self.nearest(deff, world, data["Topo_n"]+1, False): #pull from closest neighbors
+		for neighbor in self.nearest(deff, world, self.config["Topo_n"]+1, False): #pull from closest neighbors
 			if neighbor.id == self.id:
 				continue
 			for threat in neighbor.known_threats:
 				if (threat.id not in existing_ids
-					and threat.lifetime < data["K"]
+					and threat.lifetime < self.config["K"]
 					and self.id not in threat.sendhist): #agent is not in send history and lifetime less then max
 					self.incoming_inbox.append(
 						Message(
@@ -34,7 +33,7 @@ class Defender_Topo(Defender):
 					existing_ids.add(threat.id)
 			# Pull target claims
 			for attacker_id, claim in neighbor.target_claims.items():
-					if claim.lifetime < data["K"] and self.id not in claim.sendhist:
+					if claim.lifetime < self.config["K"] and self.id not in claim.sendhist:
 						self.target_claims.setdefault(
 							attacker_id,
 							Claim(

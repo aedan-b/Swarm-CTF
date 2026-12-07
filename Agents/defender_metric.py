@@ -4,7 +4,6 @@ from Types.claim import Claim
 from Types.packet import Packet
 from Types.position import Position
 from math import sqrt
-from loader import data
 
 
 
@@ -19,7 +18,7 @@ class Defender_Metric(Defender):
 		# check if enemy locations are known
 		for threat in self.known_threats:
 			
-			if (self.id not in threat.sendhist or len(threat.sendhist) == 1) and threat.lifetime < data["K"]:
+			if (self.id not in threat.sendhist or len(threat.sendhist) == 1) and threat.lifetime < self.config["K"]:
 				# assemble broadcast
 				messages.append(
 					Message(
@@ -31,7 +30,7 @@ class Defender_Metric(Defender):
 		)
 
 		for attacker_id, claim in self.target_claims.items():
-			if (self.id not in claim.sendhist or len(claim.sendhist) == 1) and claim.lifetime < data["K"]:
+			if (self.id not in claim.sendhist or len(claim.sendhist) == 1) and claim.lifetime < self.config["K"]:
 				claims.setdefault(
 					attacker_id,
 					Claim(
@@ -64,7 +63,7 @@ class Defender_Metric(Defender):
 				read_ids.append(packet.sender_id)
 				sender_position = packet.sender_pos
 				euclidean = sqrt((sender_position.x-self.pos.x)**2 + (sender_position.y-self.pos.y)**2)
-				if euclidean <= data["comm_radius"]:
+				if euclidean <= self.config["comm_radius"]:
 					self.known_threats, self.target_claims = packet.unpack(self.id, self.known_threats, self.target_claims)
 
 					
@@ -79,7 +78,7 @@ class Defender_Metric(Defender):
 
 		return neighbor_cells
 
-	def __check_boundaries(self, point, grid_size=data["size"]):
+	def __check_boundaries(self, point, grid_size):
 		if point[0] < 0 or point[1] < 0:
 			return False
 		if point[0] >= grid_size or point[1] >= grid_size:
@@ -91,7 +90,7 @@ class Defender_Metric(Defender):
 		# returns a list of points in a circle around the agent with a given radius
 		circle_positions=[]
 		
-		circle_x = data["comm_radius"]
+		circle_x = self.config["comm_radius"]
 		circle_y = 0
 		while circle_x >= circle_y:
 			for i in range(circle_x + 1):
@@ -107,7 +106,7 @@ class Defender_Metric(Defender):
 			
 
 			d = sqrt((circle_x - 0.5)**2 + (circle_y + 1)**2)
-			if d > data["comm_radius"]:
+			if d > self.config["comm_radius"]:
 				circle_x -= 1
 
 			circle_y += 1
@@ -115,5 +114,5 @@ class Defender_Metric(Defender):
 		return circle_positions
 
 	def __safe_append(self, array, point):
-		if self.__check_boundaries(point):
+		if self.__check_boundaries(point, grid_size=self.config["size"]):
 			array.append(point)
