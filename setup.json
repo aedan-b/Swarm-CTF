@@ -17,10 +17,11 @@
     "atk_speed": 2.0,
     "K": 4,
     "vision_radius": 25,
-    "topological": 1,
+    "topological": 0,
     "comm_radius": 25,
     "Topo_n": 4,
     "one_for_all": 1,
     "ofa_time": 120,
-    "seed": 10
+    "seed": 7,
+    "comms_radius": 5
 }
