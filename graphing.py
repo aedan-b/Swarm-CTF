@@ -132,8 +132,9 @@ def graph(filename, graph_steps=False, graph_att_left=False, graph_win_rate=Fals
         ax2.legend()
         
 
-    file = filename[filename.find('/'):]
-    topo = int(file[file.find('Set_Topological=')+len('Set_Topological=')+2])
+    file = filename[filename.find('/')+1:]
+    file = file[file.find('/')+1:]
+    topo = int(file[file.find('Set_Topological=')+len('Set_Topological=')+1])
     one_for_all = int(file[file.find('one_for_all=')+len('one_for_all=')])
     vision_radius = file[file.find('vision_radius=')+len('vision_radius='):file.find('vision_radius=')+len('vision_radius=')+2]
     comm_var = file[file.rfind('=')+1:]
@@ -162,7 +163,7 @@ def graph(filename, graph_steps=False, graph_att_left=False, graph_win_rate=Fals
     ax1.legend()
     # ax2.legend()
 
-    plt.savefig("simulations/topo" + str(file) + "png", dpi = 300)
+    plt.savefig("simulations/metric_graphs/" + str(file) + "png", dpi = 300)
     plt.close()
     # plt.show()
 
@@ -180,13 +181,13 @@ def __transpose(data):
 
 # print(__transpose(fake_save_data()))
 
-folder = Path("simulations")
+folder = Path("simulations/metric")
 
 # Loop through all .txt files in the folder
 for file_path in folder.glob("*.pkl"):
     
     graph(
-            "simulations/" + file_path.name[:-4], 
+            "simulations/metric/" + file_path.name[:-4], 
             graph_steps=False, 
             graph_att_left=True, 
             graph_win_rate=True,

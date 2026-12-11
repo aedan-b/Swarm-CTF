@@ -32,7 +32,7 @@ def run_set(map):
 
 one_for_all = [1]
 comms_radius = [5, 10, 15]
-vison_radius = [10,15,20,25]
+vison_radius = [20,25]
 topo_n = [2,3,4]
 #topological
 # map={}
@@ -53,10 +53,11 @@ for mode in one_for_all:
     for radius in vison_radius:
         map["vision_radius"] = radius
         for c_radius in comms_radius:
-            map["comms_radius"] = c_radius
-            if not (c_radius == 5 and radius == 10): 
-                print("commm: " + str(c_radius) + "; vision: " + str(radius))
-                run_set(map)
+            map["comm_radius"] = c_radius
+            if radius == 20 and (c_radius<=10):
+                continue
+            print("commm: " + str(c_radius) + "; vision: " + str(radius))
+            run_set(map)
         map.pop("comms_radius",None)
 
 
