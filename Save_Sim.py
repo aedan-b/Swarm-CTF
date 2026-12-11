@@ -2,8 +2,6 @@ from scheduler import scheduler
 from arena import main as player
 import pickle
 import json
-from loader import data, config_path
-filename = config_path.stem
 
 
 
@@ -16,7 +14,7 @@ def run_set(map):
     for key in map.keys():
         filename = filename + "_"+key+"="+str(map[key])
         data[key] = map[key]
-    for seed in range(1,11):
+    for seed in range(1,101):
         data["seed"] = seed
         block = []
         for k in range(5):
@@ -33,31 +31,37 @@ def run_set(map):
 #-----------------------------------
 
 one_for_all = [0,1]
-comms_radius = [15,25,35,45]
+comm_radius = [5,10,15]
 vison_radius = [10,15,20,25]
 topo_n = [2,3,4]
 #topological
-map={}
-map["topological"] = 1
-for mode in one_for_all:
-    map["one_for_all"] = mode
-    for radius in vison_radius:
-        map["vision_radius"] = radius
-        for n in topo_n:
-            map["Topo_n"] = n
-            run_set(map)
-
-#metric
 # map={}
-# map["topological"] = 0
+# map["topological"] = 1
 # for mode in one_for_all:
 #     map["one_for_all"] = mode
 #     for radius in vison_radius:
 #         map["vision_radius"] = radius
-#         for c_radius in comms_radius:
-#             map["comms_radius"] = c_radius
+#         for c_radius in comm_radius:
+#             map["comm_radius"] = c_radius
 #             run_set(map)
-#         map.pop("comms_radius",None)
+#         map.pop("comm_radius",None)
+#         for n in topo_n:
+#             map["Topo_n"] = n
+#             run_set(map)
+
+#metric
+map={}
+map["topological"] = 0
+for mode in one_for_all:
+    map["one_for_all"] = mode
+    for radius in vison_radius:
+        map["vision_radius"] = radius
+        for c_radius in comm_radius:
+            map["comms_radius"] = c_radius
+            if not (c_radius == 5 and radius == 10): 
+                print("commm: " + str(c_radius) + "; vision: " + str(radius))
+                run_set(map)
+        map.pop("comms_radius",None)
 
 
 #------------------------------
