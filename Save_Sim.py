@@ -48,6 +48,9 @@ topo_n = [2,3,4]
 #         for n in topo_n:
 #             map["Topo_n"] = n
 #             run_set(map)
+#         for n in topo_n:
+#             map["Topo_n"] = n
+#             run_set(map)
 
 #metric
 map={}

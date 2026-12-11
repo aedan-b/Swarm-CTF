@@ -191,6 +191,9 @@ def graph(filename, graph_steps=False, graph_att_left=False, graph_win_rate=Fals
     file = filename[filename.find('/')+1:]
     file = file[file.find('/')+1:]
     topo = int(file[file.find('Set_Topological=')+len('Set_Topological=')+1])
+    file = filename[filename.find('/')+1:]
+    file = file[file.find('/')+1:]
+    topo = int(file[file.find('Set_Topological=')+len('Set_Topological=')+1])
     one_for_all = int(file[file.find('one_for_all=')+len('one_for_all=')])
     vision_radius = file[file.find('vision_radius=')+len('vision_radius='):file.find('vision_radius=')+len('vision_radius=')+2]
     comm_var = file[file.rfind('=')+1:]
